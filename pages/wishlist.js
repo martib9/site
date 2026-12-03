@@ -1,141 +1,156 @@
 import Head from 'next/head';
+import { useEffect, useRef, useState } from 'react';
+import { wishes } from '../data/wishlist';
 
-const wishes = [
-  [
-    "Sony DualSense Edge",
-    "Midnight Black · PS5",
-    "Игры",
-    "Public",
-    "https://www.public.cy/product/gaming/gaming-controllers/gamepads/sony-ps5-dualsense-edge-wireless-controller--midnight-black/1994735"
-  ],
-  [
-    "Slate Milanese Loop",
-    "42 мм · Slate",
-    "Apple Watch",
-    "iStorm",
-    "https://istorm.com.cy/en/products/2025-apple-watch-milanese-loop-mgj14zm-a"
-  ],
-  [
-    "Light Blue Alpine Loop",
-    "49 мм · Large · Black Titanium Finish",
-    "Apple Watch",
-    "iStorm",
-    "https://istorm.com.cy/en/products/2025-apple-watch-alpine-loop-mg9m4zm-a"
-  ],
-  [
-    "Blackberry Magnetic Link",
-    "46 мм · S/M",
-    "Apple Watch",
-    "iStorm",
-    "https://istorm.com.cy/en/products/46mm-blackberry-magnetic-link-s-m-mxwt3zm-a"
-  ],
-  [
-    "Promises",
-    "Floating Points, Pharoah Sanders & The London Symphony Orchestra",
-    "Музыка",
-    "Bandcamp",
-    "https://floatingpoints.bandcamp.com/album/promises"
-  ],
-  [
-    "EooCoo Case для MacBook Pro",
-    "14″ · M5 Pro/Max (2026) · Crystal Black",
-    "Техника",
-    "Amazon",
-    "https://a.co/d/0h9W10SH"
-  ],
-  [
-    "The Popinjay Cavalier",
-    "Спектакль Квентина Тарантино · Лондон",
-    "Впечатления",
-    "Сайт спектакля",
-    "https://popinjayplay.com/"
-  ],
-  [
-    "SIRĀT",
-    "Kangding Ray · Original Motion Picture Soundtrack",
-    "Музыка",
-    "Bandcamp",
-    "https://kangdingray.bandcamp.com/album/sir-t-original-motion-picture-soundtrack"
-  ],
-  [
-    "Моментальная фотоплёнка Polaroid",
-    "107 × 88 мм · 8 кадров",
-    "Фото",
-    "Public",
-    "https://www.public.cy/product/perifereiaka/analosima/inkjet-paper/polaroid-fotografiko-xarti-instant-107x88-105-grm-8-fulla/1536272"
-  ],
-  [
-    "UGREEN Nexode Power Bank",
-    "200 Вт",
-    "Техника",
-    "Amazon",
-    "https://a.co/d/0eExXwfG"
-  ]
-];
+const endpoint = '/api/wishlist/reservations';
+const sections = Array.from(new Set(wishes.map(({ category }) => category)));
+
+async function statusRequest(action, id) {
+  const response = await fetch(endpoint, action ? {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, id }),
+    cache: 'no-store',
+  } : { cache: 'no-store' });
+  if (!response.ok && response.status !== 409) throw new Error('Reservations unavailable');
+  const body = await response.json();
+  if (!body.reservations) throw new Error('Invalid reservations');
+  return body;
+}
 
 export default function Wishlist() {
-  const count = String(wishes.length).padStart(2, '0');
+  const [booked, setBooked] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [message, setMessage] = useState('');
+  const [offline, setOffline] = useState(false);
+  const working = useRef(false);
+  const sequence = useRef(0);
+
+  async function refresh() {
+    if (working.current) return;
+    const seq = ++sequence.current;
+    try {
+      const result = await statusRequest();
+      if (seq !== sequence.current) return;
+      setBooked(result.reservations);
+      setOffline(false);
+    } catch {
+      if (seq === sequence.current) setOffline(true);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+    window.addEventListener('focus', refresh);
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    return () => {
+      ++sequence.current;
+      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  async function change(wish, mine) {
+    if (working.current || offline || !booked) return;
+    working.current = true;
+    ++sequence.current;
+    setPending(wish.id);
+    setMessage('');
+    try {
+      const result = await statusRequest(mine ? 'release' : 'reserve', wish.id);
+      setBooked(result.reservations);
+      setOffline(false);
+      setMessage(result.conflict ? 'Эта позиция уже занята.' :
+        wish.title + (mine ? ': бронь снята.' : ': бронь сохранена.'));
+    } catch {
+      setMessage('Не удалось подтвердить изменение. Статус обновится при повторной проверке.');
+      setOffline(true);
+    } finally {
+      working.current = false;
+      setPending(null);
+    }
+  }
+
   return (
     <>
       <Head>
         <title>Вишлист · Martib</title>
-        <meta name="description" content="Вещи, музыка и билеты из вишлиста Martib." />
         <meta name="robots" content="noindex, nofollow" />
       </Head>
-      <main className="wish" lang="ru">
-        <div className="shell">
-          <header className="hero">
-            <div className="mast"><span>MARTIB / WISHLIST</span><span>{count} ПОЗИЦИЙ</span></div>
-            <div className="headline">
-              <h1>Вишлист<span>.</span></h1>
-              <svg width="84" height="84" viewBox="0 0 84 84" fill="none" aria-hidden="true">
-                <path d="M42 3v78M3 42h78M14 14l56 56m0-56L14 70" stroke="currentColor" strokeWidth="2" />
-                <circle cx="42" cy="42" r="13" fill="currentColor"/>
-              </svg>
-            </div>
-            <p>Вещи, музыка и билеты, которым я буду рад.</p>
-          </header>
-          <ol className="wishes" aria-label="Список желаний">
-            {wishes.map(([title, detail, category, store, href], i) => (
-              <li key={href}>
-                <a className="card" href={href} target="_blank" rel="noopener noreferrer" aria-label={title + ', ' + detail + ' (' + store + ', новая вкладка)'}>
-                  <span className="cardTop"><span>{String(i + 1).padStart(2, '0')}</span><span>{category}</span></span>
-                  <span className="cardName">{title}</span>
-                  <span className="detail">{detail}</span>
-                  <span className="shop">{store}<span aria-hidden="true">↗</span></span>
-                </a>
-              </li>
-            ))}
-          </ol>
-          <footer className="end"><span>MARTIB</span><span>КОНЕЦ СПИСКА / {count}</span></footer>
+      <main className="wish martib-wishlist" lang="ru">
+        <header className="mast"><h1>Вишлист</h1></header>
+        <div className="status" role="status" aria-live="polite">
+          {offline ? (
+            <><span>Статус брони сейчас недоступен.</span>{' '}
+            <button type="button" className="retry" onClick={refresh}>Проверить ещё раз</button></>
+          ) : !booked ? 'Загружаю статус брони…' : message}
         </div>
+        {sections.map((category, index) => (
+          <section key={category} aria-labelledby={'wish-category-' + index}>
+            <h2 id={'wish-category-' + index}>{category}</h2>
+            <ul>
+              {wishes.filter((wish) => wish.category === category).map((wish) => {
+                const state = booked?.[wish.id];
+                const mine = state === 'mine';
+                const taken = state === 'taken';
+                return (
+                  <li key={wish.id}>
+                    <div className="item">
+                      <h3><a className="itemLink" href={wish.url} target="_blank" rel="noopener noreferrer">
+                        {wish.title}<span aria-hidden="true"> ↗</span>
+                      </a></h3>
+                      <p className="detail">{wish.detail}</p>
+                    </div>
+                    <div className="action">
+                      {taken ? <span className="taken">Занято</span> : (
+                        <>
+                          {mine && <span className="mine">Ты забронировал(а)</span>}
+                          <button type="button" className={mine ? 'release' : 'reserve'}
+                            disabled={!booked || offline || Boolean(pending)}
+                            aria-label={(mine ? 'Снять бронь: ' : 'Зарезервировать: ') + wish.title}
+                            onClick={() => change(wish, mine)}>
+                            {pending === wish.id ? 'Подожди…' : mine ? 'Снять бронь' : 'Зарезервировать'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </main>
+      <style jsx global>{`
+        @font-face {font-family:'Apple Garamond';src:url('/main/fonts/AppleGaramond.ttf') format('truetype');font-display:swap}
+        body:has(.martib-wishlist){background:#000}
+      `}</style>
       <style jsx>{`
-        .wish{box-sizing:border-box;min-height:100vh;width:100%;margin:0;padding:clamp(20px,5vw,70px) clamp(14px,4vw,36px);background:#f3efe6;color:#242920;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.45;text-align:left}
+        .wish{box-sizing:border-box;min-height:100vh;max-width:800px;margin:0 auto;padding:2rem;color:#fff;background:#000;font-family:'Apple Garamond',Georgia,serif;text-align:left}
         .wish *{box-sizing:border-box}
-        .shell{max-width:980px;margin:0 auto}
-        .hero{margin:0 0 24px;padding:clamp(22px,6vw,60px);border:1px solid #252c20;border-radius:26px;background:#232c22;color:#f7f2e7}
-        .mast,.end,.cardTop{display:flex;justify-content:space-between;align-items:center;gap:12px;font:700 11px/1.35 ui-monospace,Menlo,monospace;letter-spacing:.11em}
-        .mast{padding-bottom:18px;border-bottom:1px solid #697363;color:#e2ead7}
-        .headline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:24px}
-        .headline h1{margin:0;padding:0;color:inherit;font-family:Georgia,serif;font-size:clamp(39px,10vw,112px);font-weight:400;line-height:1;letter-spacing:-.07em}
-        .headline h1 span,.headline svg{color:#d8ec9e}
-        .headline svg{width:clamp(28px,9vw,84px);height:auto;flex:none;margin-inline-end:4px}
-        .hero p{margin:16px 0 0;color:#e2ead7;font-size:clamp(14px,2.4vw,19px)}
-        .wishes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0}
-        .wishes li{margin:0;padding:0;min-width:0}
-        .card{min-height:174px;height:100%;padding:20px;display:flex;flex-direction:column;border:1px solid #d5d9c9;border-radius:17px;background:#fbf9f2;color:#253020;text-decoration:none;transition:background .16s,border-color .16s}
-        .card:hover,.card:focus-visible{background:#e8efd9;border-color:#536942;color:#253020;text-decoration:none}
-        .card:focus-visible{outline:2px solid #314737;outline-offset:3px}
-        .cardTop{margin-bottom:13px;color:#465942}
-        .cardTop span:last-child{text-transform:uppercase;text-align:right}
-        .cardName{overflow-wrap:anywhere;font-family:Georgia,serif;font-size:clamp(23px,3vw,32px);line-height:1.12;letter-spacing:-.025em}
-        .detail{display:block;color:#4f594b;font-size:14px;margin:6px 0 15px}
-        .shop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:9px;border-top:1px solid #d5d9c9;color:#344a34;font-size:13px;font-weight:650}
-        .shop span{font-size:19px;line-height:1}
-        .end{margin:24px 0 0;padding:16px 2px 0;border-top:1px solid #c7cebd;color:#4f594b;background:transparent;text-align:left}
-        @media(max-width:600px){.hero{border-radius:20px;margin-bottom:16px}.wishes{grid-template-columns:1fr;gap:9px}.card{padding:16px;min-height:144px}.mast,.end,.cardTop{letter-spacing:.08em;font-size:10px}}
-        @media(prefers-reduced-motion:reduce){.card{transition:none}}
+        .mast{padding:0 0 .75rem;margin:.5rem 0 0;border-bottom:1px solid gray}
+        h1{font-size:clamp(2.5rem,8vw,3rem);line-height:1.04;margin:0;font-weight:700}
+        h2{font-size:1.9rem;line-height:1.1;margin:0 0 .25rem;font-weight:700}
+        section{margin:0 0 1.65rem}
+        ul{list-style:none;padding:0;margin:0}
+        li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:.7rem 0;border-bottom:1px solid #333}
+        .item{min-width:0;padding-left:2rem;background:url('/main/images/skull.png') left 3px / 1.25rem 1.25rem no-repeat}
+        h3{margin:0;font:inherit}.itemLink{font-size:1.34rem;line-height:1.15;color:white;text-decoration:none;overflow-wrap:anywhere}
+        .itemLink:visited{color:#bfbfbf}
+        .itemLink:hover{text-decoration:underline}
+        .detail{font-size:1.05rem;color:#bfbfbf;line-height:1.25;margin:.22rem 0 0;overflow-wrap:anywhere}
+        .action{flex-shrink:0;display:grid;justify-items:end;gap:3px}
+        button{font:inherit;font-size:1.04rem;line-height:1.15;border:1px solid #fff;color:#000;background:#fff;border-radius:.5rem;min-height:44px;padding:.5rem .85rem;cursor:pointer}
+        button:disabled{opacity:.55;cursor:default}
+        button:not(:disabled):hover{background:#ddd}
+        button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:3px}
+        .release,.retry{background:transparent;color:#fff;border-color:#aaa}
+        .release:not(:disabled):hover,.retry:not(:disabled):hover{background:#333}
+        .taken,.mine,.status{color:#bfbfbf;font-size:1rem}
+        .taken{border:1px solid #777;border-radius:.5rem;padding:.48rem .85rem}
+        .status{min-height:1.65rem;margin:.25rem 0 .5rem}
+        .retry{margin:.25rem}
+        @media(max-width:520px){.wish{padding:1.35rem 1rem}.item{padding-left:1.5rem;background-size:1.05rem}.itemLink{font-size:1.15rem}.detail{font-size:.98rem}li{gap:7px}button,.taken{padding-inline:.5rem;font-size:.95rem}.mine{font-size:.85rem}}
       `}</style>
     </>
   );
