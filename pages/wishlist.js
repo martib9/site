@@ -18,6 +18,26 @@ async function statusRequest(action, id) {
   return body;
 }
 
+const leopard = `<svg xmlns="http://www.w3.org/2000/svg" width="95" height="105" viewBox="0 0 95 105">
+  <rect width="95" height="105" fill="#ff68b3"/>
+  <defs><g id="a"><path fill="#f40082" d="M2 5Q6 1 11 4Q17 5 17 10Q18 14 12 16Q6 17 3 12Z"/><path fill="none" stroke="#351027" stroke-width="3.7" stroke-linecap="round" d="M3 11Q-1 6 4 3Q7 1 10 3M14 4Q20 9 15 14L11 16"/></g></defs>
+  <use href="#a" x="6" y="1"/><use href="#a" transform="translate(39 10) rotate(24) scale(.8)"/>
+  <use href="#a" transform="translate(70 0) rotate(38) scale(.95)"/>
+  <use href="#a" transform="translate(9 29) rotate(28) scale(.8)"/>
+  <use href="#a" transform="translate(37 34) rotate(-23) scale(.96)"/>
+  <use href="#a" transform="translate(67 29) rotate(12)"/>
+  <use href="#a" transform="translate(3 54) rotate(-20)"/>
+  <use href="#a" transform="translate(25 66) rotate(30) scale(.95)"/>
+  <use href="#a" transform="translate(50 56) rotate(21) scale(.85)"/>
+  <use href="#a" transform="translate(80 56) rotate(77) scale(.92)"/>
+  <use href="#a" transform="translate(10 86) rotate(-14) scale(.79)"/>
+  <use href="#a" transform="translate(49 82) rotate(26)"/>
+  <use href="#a" transform="translate(74 89) rotate(-26) scale(.86)"/>
+  <path fill="#59143f" d="M29 5l3 2-1 4-4-1zm26 12 4 1 1 4-5 1zm26 4 5 1 1 5-6 1zM24 24l5 2-3 5-4-3zm29 16 6-1 2 4-6 2zM3 74l4-1 2 5-5 1zm40 1 5-3 3 4-5 4zm29 4 4-3 3 4-3 3zM31 94l4-2 2 4-6 3zM89 46l4 2-1 5-4-1z"/>
+</svg>`;
+const wallpaper = 'url("data:image/svg+xml,' + encodeURIComponent(leopard) + '")';
+const clamp = (value, limit) => Math.min(limit, Math.max(-limit, value));
+
 export default function Wishlist() {
   const [onlyFree, setOnlyFree] = useState(false);
   const [booked, setBooked] = useState(null);
@@ -26,6 +46,112 @@ export default function Wishlist() {
   const [offline, setOffline] = useState(false);
   const working = useRef(false);
   const sequence = useRef(0);
+
+
+  const [effects, setEffects] = useState(true);
+  const [tilt, setTilt] = useState(false);
+  const [tiltStatus, setTiltStatus] = useState('');
+  const [help, setHelp] = useState(false);
+  const backdrop = useRef(null);
+  const clipButton = useRef(null);
+
+  useEffect(() => {
+    const layer = backdrop.current;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const pointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let frame = 0;
+    let timeout = 0;
+    let origin;
+    const move = (x, y) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        layer.style.setProperty('--shift-x', x + 'px');
+        layer.style.setProperty('--shift-y', y + 'px');
+      });
+    };
+    const reset = () => { origin = undefined; move(0, 0); };
+    const mouse = (event) => {
+      if (effects && !tilt && !reduced.matches && pointer.matches) {
+        move((event.clientX / window.innerWidth - .5) * 28, (event.clientY / window.innerHeight - .5) * 28);
+      }
+    };
+    const orientation = ({ beta, gamma }) => {
+      if (!effects || !tilt || reduced.matches || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+      if (!origin) {
+        origin = { beta, gamma };
+        clearTimeout(timeout);
+        setTiltStatus('Фон реагирует на наклон.');
+      }
+      const pitch = ((beta - origin.beta + 540) % 360) - 180;
+      const roll = gamma - origin.gamma;
+      const angle = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180;
+      move(clamp((roll * Math.cos(angle) - pitch * Math.sin(angle)) * 1.65, 36),
+        clamp((roll * Math.sin(angle) + pitch * Math.cos(angle)) * 1.65, 36));
+    };
+    reset();
+    window.addEventListener('pointermove', mouse, { passive: true });
+    document.documentElement.addEventListener('pointerleave', reset);
+    reduced.addEventListener?.('change', reset);
+    if (effects && tilt) {
+      window.addEventListener('deviceorientation', orientation);
+      screen.orientation?.addEventListener?.('change', reset);
+      timeout = window.setTimeout(() => {
+        if (!origin && !reduced.matches) {
+          setTilt(false);
+          setTiltStatus('Не получаю данные о наклоне. Если ты в приложении, открой страницу в Safari.');
+        }
+      }, 4500);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timeout);
+      window.removeEventListener('pointermove', mouse);
+      document.documentElement.removeEventListener('pointerleave', reset);
+      reduced.removeEventListener?.('change', reset);
+      window.removeEventListener('deviceorientation', orientation);
+      screen.orientation?.removeEventListener?.('change', reset);
+    };
+  }, [effects, tilt]);
+
+  async function toggleTilt() {
+    if (tilt) {
+      setTilt(false);
+      setTiltStatus('Наклон выключен.');
+      return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setTiltStatus('Движение отключено в настройках устройства.');
+      return;
+    }
+    const Orientation = window.DeviceOrientationEvent;
+    if (!Orientation) {
+      setTiltStatus('Здесь датчик наклона недоступен. На компьютере фон реагирует на курсор.');
+      return;
+    }
+    try {
+      if (typeof Orientation.requestPermission === 'function' && await Orientation.requestPermission() !== 'granted') {
+        setTiltStatus('Нет разрешения на доступ к наклону.');
+        return;
+      }
+      setEffects(true);
+      setTiltStatus('Слегка наклони телефон…');
+      setTilt(true);
+    } catch {
+      setTiltStatus('Браузер заблокировал датчик. Попробуй открыть страницу в Safari.');
+    }
+  }
+
+  function toggleEffects() {
+    if (effects) {
+      setTilt(false);
+      setTiltStatus('');
+    }
+    setEffects(!effects);
+  }
+  function closeHelp() {
+    setHelp(false);
+    clipButton.current?.focus();
+  }
 
   async function refresh() {
     if (working.current) return;
@@ -79,11 +205,40 @@ export default function Wishlist() {
       <Head>
         <title>Вишлист · Martib</title>
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#fcfbf8" />
+        <meta name="theme-color" content="#ff68b3" />
       </Head>
-      <main className="wish minimalist-wishlist" lang="ru">
+      <div className="backdrop" ref={backdrop} aria-hidden="true" style={{ backgroundImage: wallpaper }} />
+      <main className="wish y2k-wishlist" data-effects={effects ? 'on' : 'off'} lang="ru">
         <header className="mast">
-          <h1>Вишлист</h1>
+          <div className="window-title" aria-hidden="true">
+            <span>♥ MARTIB.APP</span><span className="window-controls"><i>_</i><i>□</i><i>×</i></span>
+          </div>
+          <div className="hero">
+            <span className="spark left" aria-hidden="true">✦</span>
+            <h1>Wishlist</h1>
+            <span className="spark right" aria-hidden="true">✧</span>
+            <div className="fly" aria-hidden="true"><span>♥</span><span>✦</span><span>★</span><span>◆</span></div>
+          </div>
+          <div className="toybar">
+            <button type="button" className="toys" aria-pressed={tilt} onClick={toggleTilt}><span aria-hidden="true">↯</span> Наклон</button>
+            <button type="button" className="toys" aria-pressed={effects} onClick={toggleEffects}><span aria-hidden="true">✦</span> Эффекты</button>
+            <button type="button" className="clip" ref={clipButton} aria-expanded={help} aria-controls="wish-help" onClick={() => setHelp(!help)}>
+              <svg width="37" height="40" viewBox="0 0 52 62" fill="none" aria-hidden="true">
+                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#210c46" strokeWidth="8" strokeLinecap="round"/>
+                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#bca9df" strokeWidth="4.3" strokeLinecap="round"/>
+                <ellipse cx="20" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
+                <ellipse cx="34" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
+                <circle cx="23" cy="22" r="3" fill="#20112d"/><circle cx="37" cy="22" r="3" fill="#20112d"/>
+                <path d="M12 9q6-6 13-1m4 0q7-5 13 3m-19 25q4 5 9-1" stroke="#26103f" strokeWidth="2.5" strokeLinecap="round"/>
+              </svg>
+              <span>Скрепка</span>
+            </button>
+          </div>
+          {tiltStatus && <p className="tiltStatus" role="status">{tiltStatus}</p>}
+          <aside id="wish-help" className="help" hidden={!help} onKeyDown={(event) => { if (event.key === 'Escape') closeHelp(); }}>
+            <div><strong>Похоже, ты выбираешь подарок!</strong><p>Нажми «Зарезервировать», чтобы его не выбрал кто-то ещё. Снять свою бронь можно в этом же браузере.</p></div>
+            <button type="button" aria-label="Закрыть подсказку" onClick={closeHelp}>×</button>
+          </aside>
           <div className="bar">
             <div className="view" role="group" aria-label="Какие подарки показать">
               <button type="button" aria-pressed={!onlyFree} onClick={() => setOnlyFree(false)}>Все</button>
@@ -143,43 +298,76 @@ export default function Wishlist() {
         })}
       </main>
       <style jsx global>{`
-        body:has(.minimalist-wishlist){margin:0;background:#fcfbf8;color-scheme:light}
+        body:has(.y2k-wishlist){margin:0;background:#ff68b3;color-scheme:light}
       `}</style>
       <style jsx>{`
-        .wish{box-sizing:border-box;min-height:100vh;width:100%;max-width:680px;margin:0 auto;padding:max(27px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:#fcfbf8;color:#232220;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-align:left;}
+        .backdrop{position:fixed;inset:-48px;pointer-events:none;transform:translate3d(var(--shift-x,0),var(--shift-y,0),0);transition:transform 150ms ease-out;background-color:#ff68b3;background-size:95px 105px}
+        .wish{--ink:#22132e;--chrome:linear-gradient(#fff 0%,#e0e0e6 44%,#9695a5 50%,#dedce5 100%);box-sizing:border-box;position:relative;width:calc(100% - 24px);max-width:760px;margin:12px auto 28px;background:#f5eaff;color:var(--ink);border:4px ridge #fff0fb;outline:2px solid #351027;box-shadow:6px 6px 0 #430c45;font:13px/1.45 Verdana,Geneva,sans-serif}
         .wish *{box-sizing:border-box}
-        .mast{margin:0 0 22px;padding:0;border-bottom:1px solid #dedbd4}
-        h1{font-size:clamp(25px,7vw,34px);line-height:1.04;font-weight:690;letter-spacing:-.037em;margin:0 0 12px;color:#232220}
-        .bar{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:44px}
-        .view{display:flex;align-items:center;gap:14px}
+        .mast{background:#ffcfef;border-bottom:3px dotted #351027}
+        .window-title{display:flex;justify-content:space-between;align-items:center;min-height:33px;padding:3px 6px 3px 10px;background:linear-gradient(#ff46cd,#e10085 47%,#a90062);color:#fff;font:bold 13px/1 Verdana,sans-serif;letter-spacing:.07em;text-shadow:1px 1px #770347;border-bottom:3px ridge #ffd2fc}
+        .window-controls{display:flex;gap:4px}
+        .window-controls i{display:grid;place-items:center;width:22px;height:20px;background:var(--chrome);border:3px outset #dddbe2;color:#1b1029;text-shadow:none;font:bold 13px/1 Arial,sans-serif}
+        .hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:110px;padding:20px 2px;background:linear-gradient(112deg,#ff9afa,#ffd5fb 50%,#f985f2);border-bottom:2px groove #ffe6ff}
+        h1{z-index:1;margin:0;text-transform:uppercase;white-space:nowrap;font:italic 1000 clamp(35px,13.2vw,87px)/1 Arial,Helvetica,sans-serif;letter-spacing:-.085em;padding:4px 11px 8px 4px;color:#500c99;text-shadow:2px 3px #f4c2fb;transform:skewX(-7deg)}
+        @supports ((-webkit-background-clip:text) or (background-clip:text)){
+          h1{background:linear-gradient(#fdedff 9%,#fff 16%,#c05bfc 28%,#4b0097 47%,#2c025a 49%,#fff 52%,#e192fd 63%,#5f009f 76%,#2d005f 92%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:.9px #41116a;text-shadow:none;filter:drop-shadow(2px 3px #a336bf)}
+        }
+        .spark{z-index:1;flex:none;color:#fff;text-shadow:1px 2px #550891,0 0 9px #6300eb;font:normal clamp(17px,5.5vw,39px)/1 Georgia,serif}
+        .spark.left{margin-right:1px}.spark.right{margin-left:2px}
+        .fly{position:absolute;inset:0;pointer-events:none}
+        .fly span{position:absolute;top:48%;left:0;color:#ff0d88;text-shadow:1px 1px #fff,2px 2px #5a0779;font:900 20px/1 Arial,sans-serif;animation:orbit 8s linear infinite}
+        .fly span:nth-child(2){color:#0099bb;animation-delay:-2.7s}
+        .fly span:nth-child(3){color:#c3fb11;text-shadow:1px 1px #30152c;animation-delay:-5s}
+        .fly span:nth-child(4){color:#ffe35b;text-shadow:1px 1px #9a0766;animation-delay:-7s}
+        @keyframes orbit{0%{left:-8%;transform:translateY(9px) rotate(0)}30%{transform:translateY(-46px) rotate(110deg)}74%{transform:translateY(29px) rotate(260deg)}100%{left:103%;transform:translateY(-29px) rotate(360deg)}}
         button{font:inherit;color:inherit;cursor:pointer}
-        a:focus-visible,button:focus-visible{outline:2px solid #272522;outline-offset:3px}
+        a:focus-visible,button:focus-visible{outline:2px dashed #51009e;outline-offset:2px}
         button:disabled{opacity:.55;cursor:default}
-        .view button{position:relative;min-height:44px;padding:0 2px;border:0;background:none;color:#655f57;font-size:12px}
-        .view button[aria-pressed=true]{color:#232220;font-weight:680}
-        .view button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:2px;right:2px;height:2px;background:#232220}
-        .count,.status{font-size:11px;color:#645e55}
-        .status:not(:empty){margin:-9px 0 12px}
+        .toybar{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:3px 8px;background:linear-gradient(90deg,#78fbef,#c7ff70 52%,#81eefe);border-bottom:2px groove #fefbff;min-height:56px}
+        .toys,.view button,.reserve,.release,.help button{background:var(--chrome);border:3px outset #d9d4e4;font-weight:700}
+        .toys{min-height:44px;padding:0 6px;white-space:nowrap;font-size:10px}
+        .toys[aria-pressed=true],.view button[aria-pressed=true]{border-style:inset;background:#e9cafb;color:#440960}
+        .clip{display:inline-flex;align-items:center;gap:0;min-height:47px;margin-left:auto;padding:0 4px 0 0;background:none;border:0;color:#390762;font-size:10px;font-weight:bold}
+        .clip svg{animation:clip-flight 3.8s ease-in-out infinite;transform-origin:50% 70%;filter:drop-shadow(2px 2px #90b4d2)}
+        .clip:hover svg,.clip:focus-visible svg,.clip[aria-expanded=true] svg{animation-play-state:paused}
+        @keyframes clip-flight{0%,100%{transform:translateY(2px) rotate(-13deg)}48%{transform:translateY(-6px) rotate(13deg)}}
+        .help{position:relative;margin:6px 8px 2px auto;max-width:350px;padding:8px 10px;background:#fff2a1;border:2px solid #492541;box-shadow:3px 3px #b254a7;color:#251830;font-size:11px}
+        .help:not([hidden]){display:flex;align-items:flex-start;gap:8px}
+        .help p{margin:3px 0 0}
+        .help button{min-width:32px;min-height:32px}
+        .tiltStatus{margin:4px 8px 0;font-size:11px;color:#401447}
+        .bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px}
+        .view{display:flex;gap:4px}
+        .view button{min-height:44px;padding:2px 7px;font-size:11px}
+        .count{font-size:10px;font-weight:bold;text-align:right}
+        .status:not(:empty),.empty{margin:7px 9px;color:#702751;font-size:11px}
         .retry{background:none;border:0;text-decoration:underline;padding:4px}
-        .empty{color:#645e55;margin:5px 0 20px}
-        section{margin:0 0 20px}
-        h2{color:#605b53;font-size:11px;font-weight:570;letter-spacing:.025em;line-height:1.3;margin:0 0 3px}
+        section{margin:0}
+        h2{color:#243300;background:linear-gradient(90deg,#a4ff06,#d7ff70);border-block:1px solid #85b626;font-size:11px;font-weight:800;letter-spacing:.065em;line-height:1.35;text-transform:uppercase;margin:0;padding:5px 8px}
+        h2:before{content:"★";margin-right:5px}
         ul{list-style:none;padding:0;margin:0}
-        .item{display:flex;flex-direction:column;justify-content:space-between;gap:4px;border-bottom:1px solid #e8e5de;padding:11px 0 8px;min-width:0}
-        .copy{min-width:0}
-        h3{margin:0;color:#232220;font-size:15px;line-height:1.26;font-weight:680;letter-spacing:-.01em;overflow-wrap:anywhere}
-        h3 a,.price{color:inherit;text-decoration:underline;text-decoration-color:#b9b2a7;text-underline-offset:3px}
-        h3 a:hover,.price:hover{text-decoration-color:currentColor}
-        .copy p{margin:4px 0 0;color:#5e5950;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
-        .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-        .cost{display:flex;flex-direction:column;min-width:0;gap:1px}
-        .price{white-space:nowrap;font-size:13px;font-weight:680;font-variant-numeric:tabular-nums}
-        .price.unknown{font-weight:550;font-size:12px;white-space:normal}
-        .priceNote{font-size:10px;color:#645e55}
-        .reserve,.release,.taken{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #ccc6bc;background:transparent;color:#232220;padding:4px 10px;border-radius:4px;font-size:11px;font-weight:620;line-height:1.2;white-space:nowrap}
-        .reserve:not(:disabled):hover,.release:not(:disabled):hover{background:#eeebe4;border-color:#aaa398}
-        .taken{color:#645e55;border-color:transparent;padding-inline:0;text-align:right}
-        @media(min-width:540px){.wish{padding-top:43px}.item{display:grid;grid-template-columns:minmax(0,1fr) 230px;align-items:center;gap:17px;padding:10px 0}.meta{justify-content:space-between}.reserve,.release,.taken{min-width:111px}}
+        .item{display:flex;flex-direction:column;gap:6px;min-width:0;padding:9px 8px 8px;border-bottom:2px dotted #795884;background:linear-gradient(105deg,#fffaff,#f1e2fb)}
+        .item:nth-child(even){background:linear-gradient(105deg,#fdf5ff,#f8e6ff)}
+        .item:last-child{border-bottom:0}
+        .copy,.cost{min-width:0}
+        h3{margin:0;color:#4e0796;font-size:14px;line-height:1.32;font-weight:800;overflow-wrap:anywhere}
+        h3 a,.price{color:inherit;text-decoration:underline;text-underline-offset:2px}
+        h3 a:hover,.price:hover{color:#9e004f}
+        .copy p{margin:3px 0 0;color:#44334e;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+        .meta{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+        .cost{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+        .price{background:#e2c2ff;padding:1px 5px;color:#2d103e;white-space:nowrap;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+        .price.unknown{font-size:11px;white-space:normal}
+        .priceNote{font-size:9px;color:#543361}
+        .reserve,.release,.taken{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:3px 6px;font-size:10px;line-height:1.2;white-space:nowrap}
+        .reserve:not(:disabled):hover,.release:not(:disabled):hover{background:linear-gradient(#fff,#e7b5ff,#eacefc)}
+        .release{background:linear-gradient(#fff8ab,#ffcddd)}
+        .taken{color:#792459;font-weight:bold}
+        .wish[data-effects=off] .fly,.wish[data-effects=off] .clip svg{animation:none}
+        .wish[data-effects=off] .fly{display:none}
+        @media(min-width:540px){.wish{width:calc(100% - 72px);margin:26px auto 40px}.hero{min-height:155px}.toybar,.bar,h2,.item{padding-inline:13px}.item{display:grid;grid-template-columns:minmax(0,1fr) 225px;align-items:center;gap:12px}.reserve,.release,.taken{min-width:120px}.count,.view button,.toys,.clip{font-size:12px}.item h3{font-size:15px}.copy p{font-size:12px}}
+        @media(prefers-reduced-motion:reduce){.backdrop{transform:none;transition:none}.fly{display:none}.clip svg{animation:none}}
       `}</style>
     </>
   );
