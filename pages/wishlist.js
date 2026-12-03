@@ -139,9 +139,9 @@ export default function Wishlist() {
                             <a className="price" href={wish.priceHref || wish.url} target="_blank" rel="noopener noreferrer"
                               aria-label={wish.price + (wish.priceNote ? ', ' + wish.priceNote : '')}
                               title={wish.priceNote || (wish.shop + ' · цена на 3 декабря')} >{wish.price}</a>
-                          ) : <a className="price unknown" href={wish.url} target="_blank" rel="noopener noreferrer" title={wish.shop}>Цена на {wish.shop} ↗</a>}
+                          ) : <a className="price unknown" href={wish.url} target="_blank" rel="noopener noreferrer" title={wish.shop}>Цена на {wish.shop}</a>}
                         </div>
-                        <h3><a href={wish.url} target="_blank" rel="noopener noreferrer">{wish.title}<span aria-hidden="true"> ↗</span></a></h3>
+                        <h3><a href={wish.url} target="_blank" rel="noopener noreferrer">{wish.title}<svg className="external" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true"><path d="M3 9 9 3M5 3h4v4" strokeLinecap="round" strokeLinejoin="round" /></svg></a></h3>
                         <p className="detail">{wish.detail}</p>
                         {wish.priceNote && <p className="priceNote">{wish.priceNote}</p>}
                         <div className="action">
@@ -207,7 +207,7 @@ export default function Wishlist() {
         .price.unknown{font-weight:550;font-size:10px;white-space:normal;color:#e7e7fa}
         h3{margin:0;color:#fff;font-size:13px;font-weight:700;line-height:1.23;letter-spacing:-.01em;overflow-wrap:anywhere}
         h3 a{color:inherit;text-decoration:none}
-        h3 a span{color:#d9dcfa;font-weight:400}
+        h3 a .external{display:inline-block;width:10px;height:10px;margin-left:3px;vertical-align:baseline;color:#d9dcfa}
         h3 a:hover,.price:hover{text-decoration:underline}
         .detail,.priceNote{margin:4px 0 0;color:#e1e3f6;font-size:11px;line-height:1.32;overflow-wrap:anywhere}
         .priceNote{color:#d2d5ee;font-size:10px}
