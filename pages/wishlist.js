@@ -38,6 +38,88 @@ const leopard = `<svg xmlns="http://www.w3.org/2000/svg" width="95" height="105"
 const wallpaper = 'url("data:image/svg+xml,' + encodeURIComponent(leopard) + '")';
 const clamp = (value, limit) => Math.min(limit, Math.max(-limit, value));
 
+const quips = [
+  'Похоже, ты выбираешь подарок. Я уже открыла 12 вкладок и ни одной не закрою.',
+  'У меня 64 МБ памяти, но твой бюджет я не запоминаю.',
+  'Я спросила у Winamp. Он советует винил.',
+  'Зарезервируй подарок, пока его не забрал кто-то с более быстрым модемом.',
+  'Скрепка под прикрытием. Пароль от ICQ не спрашивать.',
+  'Похоже, ты прокручиваешь страницу. Да, я всё ещё здесь.',
+];
+
+function useRainbowTrail(canvasRef, enabled) {
+  useEffect(() => {
+    if (!enabled) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const fine = window.matchMedia('(any-pointer: fine)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const colors = ['#ff2666','#ff9031','#fff326','#87ff1d','#24dcff','#b44bff'];
+    const lifetime = 440;
+    const points = [];
+    let frame = 0;
+    let width, height;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      clear();
+    }
+    function clear() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      points.length = 0;
+      ctx.clearRect(0, 0, width, height);
+    }
+    function paint(now) {
+      frame = 0;
+      ctx.clearRect(0, 0, width, height);
+      while (points.length && now - points[0].at > lifetime) points.shift();
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        if (b.at - a.at > 80 || Math.hypot(a.x - b.x, a.y - b.y) > 160) continue;
+        ctx.globalAlpha = Math.max(0, 1 - (now - a.at) / lifetime) * .85;
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        for (let j = 0; j < colors.length; j++) {
+          ctx.strokeStyle = colors[j];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y + j * 2.5);
+          ctx.lineTo(b.x, b.y + j * 2.5);
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (points.length) frame = requestAnimationFrame(paint);
+    }
+    function move(event) {
+      if (event.pointerType !== 'mouse' || !fine.matches || reduced.matches) return;
+      points.push({x:event.clientX - 29,y:event.clientY - 5,at:performance.now()});
+      if (points.length > 54) points.shift();
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+    resize();
+    window.addEventListener('pointermove', move, {passive:true});
+    window.addEventListener('resize', resize);
+    window.addEventListener('blur', clear);
+    document.documentElement.addEventListener('pointerleave', clear);
+    reduced.addEventListener?.('change', clear);
+    return () => {
+      clear();
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('blur', clear);
+      document.documentElement.removeEventListener('pointerleave', clear);
+      reduced.removeEventListener?.('change', clear);
+    };
+  }, [canvasRef, enabled]);
+}
+
 export default function Wishlist() {
   const [onlyFree, setOnlyFree] = useState(false);
   const [booked, setBooked] = useState(null);
@@ -52,8 +134,57 @@ export default function Wishlist() {
   const [tilt, setTilt] = useState(false);
   const [tiltStatus, setTiltStatus] = useState('');
   const [help, setHelp] = useState(false);
+  const [quip, setQuip] = useState(0);
+  const [manualHelp, setManualHelp] = useState(false);
+  const permissionAsked = useRef(false);
+  const permissionPending = useRef(false);
+  const trail = useRef(null);
   const backdrop = useRef(null);
   const clipButton = useRef(null);
+
+  useRainbowTrail(trail, effects);
+
+  useEffect(() => {
+    if (!effects || manualHelp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let hide = 0;
+    function speak() {
+      if (document.hidden || document.activeElement?.closest('.clip-dock')) return;
+      setHelp(true);
+      hide = window.setTimeout(() => {
+        if (!document.activeElement?.closest('.clip-dock')) setHelp(false);
+      }, 5200);
+    }
+    const first = window.setTimeout(speak, 3100);
+    const cycle = window.setInterval(() => {
+      if (document.hidden || document.activeElement?.closest('.clip-dock')) return;
+      setQuip((q) => (q + 1) % quips.length);
+      speak();
+    }, 21500);
+    return () => {
+      clearTimeout(first);
+      clearTimeout(hide);
+      clearInterval(cycle);
+    };
+  }, [effects, manualHelp]);
+
+  useEffect(() => {
+    const O = window.DeviceOrientationEvent;
+    if (!effects || !O || !window.isSecureContext || !window.matchMedia('(any-pointer: coarse)').matches ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches || permissionAsked.current) return;
+    if (typeof O.requestPermission !== 'function') {
+      permissionAsked.current = true;
+      setTilt(true);
+      return;
+    }
+    setTiltStatus('Нажми на страницу, чтобы разрешить наклон фона.');
+    function firstTap(event) {
+      if (permissionAsked.current || !event.isTrusted || event.target.closest?.('[data-motion-button],a,.reserve,.release')) return;
+      document.removeEventListener('click', firstTap, true);
+      enableTilt();
+    }
+    document.addEventListener('click', firstTap, true);
+    return () => document.removeEventListener('click', firstTap, true);
+  }, [effects, tilt]);
 
   useEffect(() => {
     const layer = backdrop.current;
@@ -113,12 +244,17 @@ export default function Wishlist() {
     };
   }, [effects, tilt]);
 
-  async function toggleTilt() {
+  function toggleTilt() {
     if (tilt) {
       setTilt(false);
       setTiltStatus('Наклон выключен.');
       return;
     }
+    enableTilt();
+  }
+
+  async function enableTilt() {
+    if (permissionPending.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setTiltStatus('Движение отключено в настройках устройства.');
       return;
@@ -128,6 +264,8 @@ export default function Wishlist() {
       setTiltStatus('Здесь датчик наклона недоступен. На компьютере фон реагирует на курсор.');
       return;
     }
+    permissionPending.current = true;
+    permissionAsked.current = true;
     try {
       if (typeof Orientation.requestPermission === 'function' && await Orientation.requestPermission() !== 'granted') {
         setTiltStatus('Нет разрешения на доступ к наклону.');
@@ -138,6 +276,8 @@ export default function Wishlist() {
       setTilt(true);
     } catch {
       setTiltStatus('Браузер заблокировал датчик. Попробуй открыть страницу в Safari.');
+    } finally {
+      permissionPending.current = false;
     }
   }
 
@@ -145,10 +285,18 @@ export default function Wishlist() {
     if (effects) {
       setTilt(false);
       setTiltStatus('');
+      if (!manualHelp) setHelp(false);
     }
     setEffects(!effects);
   }
+  function toggleHelp() {
+    setManualHelp(true);
+    if (!help) setQuip((q) => (q + 1) % quips.length);
+    setHelp(!help);
+  }
+
   function closeHelp() {
+    setManualHelp(true);
     setHelp(false);
     clipButton.current?.focus();
   }
@@ -206,8 +354,10 @@ export default function Wishlist() {
         <title>Вишлист · Martib</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta name="theme-color" content="#ff68b3" />
+        <link key="site-favicon" rel="icon" href="/wishlist-favicon.svg" type="image/svg+xml" />
       </Head>
       <div className="backdrop" ref={backdrop} aria-hidden="true" style={{ backgroundImage: wallpaper }} />
+      <canvas className="rainbow-trail" ref={trail} aria-hidden="true" />
       <main className="wish y2k-wishlist" data-effects={effects ? 'on' : 'off'} lang="ru">
         <header className="mast">
           <div className="window-title" aria-hidden="true">
@@ -220,25 +370,10 @@ export default function Wishlist() {
             <div className="fly" aria-hidden="true"><span>♥</span><span>✦</span><span>★</span><span>◆</span></div>
           </div>
           <div className="toybar">
-            <button type="button" className="toys" aria-pressed={tilt} onClick={toggleTilt}><span aria-hidden="true">↯</span> Наклон</button>
-            <button type="button" className="toys" aria-pressed={effects} onClick={toggleEffects}><span aria-hidden="true">✦</span> Эффекты</button>
-            <button type="button" className="clip" ref={clipButton} aria-expanded={help} aria-controls="wish-help" onClick={() => setHelp(!help)}>
-              <svg width="37" height="40" viewBox="0 0 52 62" fill="none" aria-hidden="true">
-                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#210c46" strokeWidth="8" strokeLinecap="round"/>
-                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#bca9df" strokeWidth="4.3" strokeLinecap="round"/>
-                <ellipse cx="20" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
-                <ellipse cx="34" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
-                <circle cx="23" cy="22" r="3" fill="#20112d"/><circle cx="37" cy="22" r="3" fill="#20112d"/>
-                <path d="M12 9q6-6 13-1m4 0q7-5 13 3m-19 25q4 5 9-1" stroke="#26103f" strokeWidth="2.5" strokeLinecap="round"/>
-              </svg>
-              <span>Скрепка</span>
-            </button>
+            <button type="button" className="toys" data-motion-button aria-pressed={tilt} onClick={toggleTilt}><span aria-hidden="true">↯</span> Наклон</button>
+            <button type="button" className="toys" data-motion-button aria-pressed={effects} onClick={toggleEffects}><span aria-hidden="true">✦</span> Эффекты</button>
           </div>
           {tiltStatus && <p className="tiltStatus" role="status">{tiltStatus}</p>}
-          <aside id="wish-help" className="help" hidden={!help} onKeyDown={(event) => { if (event.key === 'Escape') closeHelp(); }}>
-            <div><strong>Похоже, ты выбираешь подарок!</strong><p>Нажми «Зарезервировать», чтобы его не выбрал кто-то ещё. Снять свою бронь можно в этом же браузере.</p></div>
-            <button type="button" aria-label="Закрыть подсказку" onClick={closeHelp}>×</button>
-          </aside>
           <div className="bar">
             <div className="view" role="group" aria-label="Какие подарки показать">
               <button type="button" aria-pressed={!onlyFree} onClick={() => setOnlyFree(false)}>Все</button>
@@ -296,9 +431,38 @@ export default function Wishlist() {
             </section>
           );
         })}
+        <div className="clip-dock" onKeyDown={(event) => { if (help && event.key === 'Escape') closeHelp(); }}>
+            <button type="button" className="clip" ref={clipButton} aria-expanded={help} aria-controls="wish-help" onClick={toggleHelp}>
+              <svg width="42" height="45" viewBox="0 0 52 62" fill="none" aria-hidden="true">
+                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#210c46" strokeWidth="8" strokeLinecap="round"/>
+                <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#bca9df" strokeWidth="4.3" strokeLinecap="round"/>
+                <ellipse cx="20" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
+                <ellipse cx="34" cy="21" rx="8" ry="9" fill="#fff" stroke="#231333" strokeWidth="1.5"/>
+                <circle cx="23" cy="22" r="3" fill="#20112d"/><circle cx="37" cy="22" r="3" fill="#20112d"/>
+                <path d="M12 9q6-6 13-1m4 0q7-5 13 3m-19 25q4 5 9-1" stroke="#26103f" strokeWidth="2.5" strokeLinecap="round"/>
+              </svg>
+              <span>Скрепка</span>
+            </button>
+          <aside id="wish-help" className="help" hidden={!help} aria-label="Реплика Скрепки">
+            <p>{quips[quip]}</p>
+            <button type="button" aria-label="Закрыть подсказку" onClick={closeHelp}>×</button>
+          </aside>
+        </div>
       </main>
       <style jsx global>{`
         body:has(.y2k-wishlist){margin:0;background:#ff68b3;color-scheme:light}
+        html:has(.y2k-wishlist){color-scheme:light}
+        @supports not selector(::-webkit-scrollbar) {
+          html:has(.y2k-wishlist){scrollbar-color:#b44bf2 #ffbce8;scrollbar-width:auto}
+        }
+        html:has(.y2k-wishlist)::-webkit-scrollbar{width:17px}
+        html:has(.y2k-wishlist)::-webkit-scrollbar-track{background:repeating-linear-gradient(45deg,#ff9bd0 0 3px,#ffe1f6 3px 6px);border:2px inset #e87cc4}
+        html:has(.y2k-wishlist)::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#ffdcfa 0%,#dc5cde 42%,#901db8 48%,#c258e1 82%,#e0a0ff 100%);border:3px outset #f7a7f2}
+        html:has(.y2k-wishlist)::-webkit-scrollbar-thumb:hover{background:linear-gradient(90deg,#eeff9c,#9bd725,#dcff72)}
+        @media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference){
+          html:has(.y2k-wishlist[data-effects=on]),html:has(.y2k-wishlist[data-effects=on]) body *{cursor:url('/wishlist-nyan.svg') 35 12,auto}
+          html:has(.y2k-wishlist[data-effects=on]) :is(a,button){cursor:url('/wishlist-nyan.svg') 35 12,pointer}
+        }
       `}</style>
       <style jsx>{`
         .backdrop{position:fixed;inset:-48px;pointer-events:none;transform:translate3d(var(--shift-x,0),var(--shift-y,0),0);transition:transform 150ms ease-out;background-color:#ff68b3;background-size:95px 105px}
@@ -328,14 +492,20 @@ export default function Wishlist() {
         .toys,.view button,.reserve,.release,.help button{background:var(--chrome);border:3px outset #d9d4e4;font-weight:700}
         .toys{min-height:44px;padding:0 6px;white-space:nowrap;font-size:10px}
         .toys[aria-pressed=true],.view button[aria-pressed=true]{border-style:inset;background:#e9cafb;color:#440960}
-        .clip{display:inline-flex;align-items:center;gap:0;min-height:47px;margin-left:auto;padding:0 4px 0 0;background:none;border:0;color:#390762;font-size:10px;font-weight:bold}
-        .clip svg{animation:clip-flight 3.8s ease-in-out infinite;transform-origin:50% 70%;filter:drop-shadow(2px 2px #90b4d2)}
-        .clip:hover svg,.clip:focus-visible svg,.clip[aria-expanded=true] svg{animation-play-state:paused}
-        @keyframes clip-flight{0%,100%{transform:translateY(2px) rotate(-13deg)}48%{transform:translateY(-6px) rotate(13deg)}}
-        .help{position:relative;margin:6px 8px 2px auto;max-width:350px;padding:8px 10px;background:#fff2a1;border:2px solid #492541;box-shadow:3px 3px #b254a7;color:#251830;font-size:11px}
-        .help:not([hidden]){display:flex;align-items:flex-start;gap:8px}
-        .help p{margin:3px 0 0}
-        .help button{min-width:32px;min-height:32px}
+
+        .rainbow-trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
+        .wish{margin-bottom:112px}
+        .clip-dock{position:fixed;z-index:80;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom))}
+        .clip{display:inline-flex;align-items:center;gap:3px;min-height:48px;padding:0 7px 0 2px;background:linear-gradient(#fff6fd,#d6b5ff 50%,#b5ecff);border:3px outset #ffc7f4;color:#390762;font-size:10px;font-weight:bold;box-shadow:3px 3px #502273}
+        .clip svg{animation:clip-flight 3.2s ease-in-out infinite;transform-origin:50% 70%;filter:drop-shadow(2px 2px #90b4d2)}
+        .clip:hover svg,.clip:focus-visible svg{animation-play-state:paused}
+        @keyframes clip-flight{0%,43%,70%,100%{transform:translateY(0) rotate(-8deg) scale(1)}53%{transform:translateY(2px) rotate(-8deg) scale(1.05,.91)}60%{transform:translateY(-13px) rotate(13deg) scale(.96,1.08)}64%{transform:translateY(-5px) rotate(6deg) scale(1)}}
+        .help{position:absolute;bottom:calc(100% + 13px);left:0;width:min(229px,calc(100vw - 33px));padding:10px 24px 9px 11px;background:#fff2a1;border:3px solid #38134f;border-radius:20px 17px 19px 8px;box-shadow:4px 4px #e445a5;color:#321632;font:800 12px/1.35 "Comic Sans MS","Trebuchet MS",Verdana,sans-serif}
+        .help::before,.help::after{content:"";position:absolute;left:20px;top:100%;width:0;height:0;border-style:solid;border-color:transparent;border-width:13px 15px 0 0;border-top-color:#38134f}
+        .help::after{left:23px;margin-top:-3px;border-width:9px 10px 0 0;border-top-color:#fff2a1}
+        .help p{margin:0}
+        .help button{position:absolute;top:-7px;right:-7px;min-width:28px;min-height:28px;border-radius:50%;font-size:14px;line-height:1;background:linear-gradient(#ffebfa,#ff86cd);border:2px solid #38134f}
+        @media(min-width:540px){.clip-dock{left:17px;bottom:17px}}
         .tiltStatus{margin:4px 8px 0;font-size:11px;color:#401447}
         .bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px}
         .view{display:flex;gap:4px}
@@ -366,7 +536,7 @@ export default function Wishlist() {
         .taken{color:#792459;font-weight:bold}
         .wish[data-effects=off] .fly,.wish[data-effects=off] .clip svg{animation:none}
         .wish[data-effects=off] .fly{display:none}
-        @media(min-width:540px){.wish{width:calc(100% - 72px);margin:26px auto 40px}.hero{min-height:155px}.toybar,.bar,h2,.item{padding-inline:13px}.item{display:grid;grid-template-columns:minmax(0,1fr) 225px;align-items:center;gap:12px}.reserve,.release,.taken{min-width:120px}.count,.view button,.toys,.clip{font-size:12px}.item h3{font-size:15px}.copy p{font-size:12px}}
+        @media(min-width:540px){.wish{width:calc(100% - 72px);margin:26px auto 104px}.hero{min-height:155px}.toybar,.bar,h2,.item{padding-inline:13px}.item{display:grid;grid-template-columns:minmax(0,1fr) 225px;align-items:center;gap:12px}.reserve,.release,.taken{min-width:120px}.count,.view button,.toys,.clip{font-size:12px}.item h3{font-size:15px}.copy p{font-size:12px}}
         @media(prefers-reduced-motion:reduce){.backdrop{transform:none;transition:none}.fly{display:none}.clip svg{animation:none}}
       `}</style>
     </>

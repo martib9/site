@@ -76,17 +76,6 @@ export const wishes = [
     "priceNote": "Винил · Bandcamp"
   },
   {
-    "id": "polaroid-film",
-    "title": "Моментальная фотоплёнка Polaroid",
-    "detail": "Кассета для моментальной камеры Polaroid, 107 × 88 мм, 8 кадров",
-    "category": "Фото",
-    "shop": "Public",
-    "url": "https://www.public.cy/product/perifereiaka/analosima/inkjet-paper/polaroid-fotografiko-xarti-instant-107x88-105-grm-8-fulla/1536272",
-    "price": "€21,90",
-    "priceNote": "Public · Греция",
-    "priceHref": "https://www.public.gr/product/perifereiaka/analosima/inkjet-paper/polaroid-fotografiko-xarti-instant-107x88-105-grm-8-fulla/1536272"
-  },
-  {
     "id": "ugreen-nexode",
     "title": "UGREEN Nexode Power Bank",
     "detail": "Внешний аккумулятор с мощностью до 200 Вт",
