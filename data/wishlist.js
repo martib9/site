@@ -103,70 +103,91 @@ export const leraWishes = [
     "title": "R+Co Dallas Thickening Spray 8.5 fl. oz.",
     "category": "Красота и уход",
     "url": "https://www.cultbeauty.com/p/r-co-dallas-thickening-spray-8.5-fl.-oz/12915687/",
-    "shop": "Cult Beauty"
+    "shop": "Cult Beauty",
+    "price": "€28,18",
+    "priceNote": "Cult Beauty"
   },
   {
     "id": "lera-manucurist-poppy",
     "title": "Manucurist Green System Poppy Red Set",
     "category": "Красота и уход",
     "url": "https://www.cultbeauty.com/p/manucurist-green-system-poppy-red-set/15395069/",
-    "shop": "Cult Beauty"
+    "shop": "Cult Beauty",
+    "price": "€56,35",
+    "priceNote": "Cult Beauty"
   },
   {
     "id": "lera-manucurist-shine",
     "title": "Manucurist Active Shine 15 ml",
     "category": "Красота и уход",
     "url": "https://www.cultbeauty.com/p/manucurist-active-shine-treatment-15ml/15056064/",
-    "shop": "Cult Beauty"
+    "shop": "Cult Beauty",
+    "price": "€18,40",
+    "priceNote": "Cult Beauty"
   },
   {
     "id": "lera-manucurist-plump",
     "title": "Manucurist Active Plump 15 ml",
     "category": "Красота и уход",
     "url": "https://www.cultbeauty.com/p/manucurist-active-plump-15ml/16400536/",
-    "shop": "Cult Beauty"
+    "shop": "Cult Beauty",
+    "price": "€18,40",
+    "priceNote": "Cult Beauty"
   },
   {
     "id": "lera-drunk-elephant-bora",
     "title": "Drunk Elephant Bora Barrier Repair Cream 50 ml",
     "category": "Красота и уход",
     "url": "https://www.cultbeauty.com/p/drunk-elephant-bora-barrier-repair-cream-50ml/15211255/",
-    "shop": "Cult Beauty"
+    "shop": "Cult Beauty",
+    "price": "€75,90",
+    "priceNote": "Cult Beauty · 50 мл"
   },
   {
     "id": "lera-opium-shampoo",
     "title": "7.1 Opium Shampoo 200 ml",
     "category": "Красота и уход",
     "url": "https://wolt.com/el/cyp/limassol/venue/epharmacy/7%2E1%2Dopium%2Dshampoo%2D200%2Dml-itemid-63cff325d157b9690340b6a8",
-    "shop": "Wolt"
+    "shop": "Wolt",
+    "price": "€35",
+    "priceNote": "ePharmacy · Wolt, Лимассол"
   },
   {
     "id": "lera-dixidox-peeling",
     "title": "1.3 Dixidox de Luxe Peeling 500 ml",
     "category": "Красота и уход",
     "url": "https://wolt.com/el/cyp/limassol/venue/epharmacy/1%2E3%2Ddixidox%2Dde%2Dluxe%2Dpeeling%2D500%2Dml-itemid-666c03080e6fc886b409febe",
-    "shop": "Wolt"
+    "shop": "Wolt",
+    "price": "€70",
+    "priceNote": "ePharmacy · Wolt, Лимассол"
   },
   {
     "id": "lera-opium-mask",
     "title": "7.3 Opium Mask 200 ml",
     "category": "Красота и уход",
     "url": "https://wolt.com/el/cyp/limassol/venue/epharmacy/7%2E3%2Dopium%2Dmask%2D200%2Dml-itemid-63cff325d157b9690340b6a9",
-    "shop": "Wolt"
+    "shop": "Wolt",
+    "price": "€45",
+    "priceNote": "ePharmacy · Wolt, Лимассол"
   },
   {
     "id": "lera-vasogrotene-serum",
     "title": "010 GF Vasogrotene GF Serum",
     "category": "Красота и уход",
     "url": "https://wolt.com/el/cyp/limassol/venue/epharmacy/010%2Dgf%2Dvasogrotene%2Dgf%2Dserum-itemid-acdf39529c28d2fc20b548d3",
-    "shop": "Wolt"
+    "shop": "Wolt",
+    "price": "€45",
+    "priceNote": "ePharmacy · Wolt, Лимассол"
   },
   {
     "id": "lera-frederic-malle-acne",
     "title": "Acne Studios par Frédéric Malle",
     "category": "Парфюм",
     "url": "https://www.fredericmalle.eu/product/19566/126119/perfume/acne-studios-par-frederic-malle/by-suzy-le-helley#/sku/184012",
-    "shop": "Frédéric Malle"
+    "shop": "Frédéric Malle",
+    "price": "€350",
+    "priceNote": "Frédéric Malle EU · 100 мл; доставку на Кипр уточнить",
+    "priceHref": "https://www.fredericmalle.eu/products/19566/perfume"
   },
   {
     "id": "lera-aeropress-clear",
@@ -174,49 +195,68 @@ export const leraWishes = [
     "category": "Кофе",
     "url": "https://aeropress.com/products/aeropress-clear?variant=48495683207411",
     "shop": "AeroPress",
-    "detail": "про Аэропресс и все что к нему надо и не надо знает Андрей Данилов, можно с ним проконсультироваться! (потому что я не спец)"
+    "detail": "про Аэропресс и все что к нему надо и не надо знает Андрей Данилов, можно с ним проконсультироваться! (потому что я не спец)",
+    "price": "€69",
+    "priceNote": "Skroutz Cyprus · Purple",
+    "priceHref": "https://www.skroutz.cy/s/59161825/Clear-85276082417-Kafetiera-Gallikou-CHeiros-Mov-200ml.html"
   },
   {
     "id": "lera-aeropress-grinder",
     "title": "AeroPress Manual Coffee Grinder",
     "category": "Кофе",
     "url": "https://aeropress.com/products/aeropress-manual-coffee-grinder",
-    "shop": "AeroPress"
+    "shop": "AeroPress",
+    "price": "€189",
+    "priceNote": "Crema · без доставки",
+    "priceHref": "https://www.cremashop.eu/en/products/aeropress/manual-coffee-grinder"
   },
   {
     "id": "lera-moft-iphone-case",
     "title": "MOFT MOVAS Modular Case for iPhone Duo",
     "category": "Аксессуары",
     "url": "https://www.moft.com/products/movas-modular-case-for-iphone-duo?variant=44500493336663",
-    "shop": "MOFT"
+    "shop": "MOFT",
+    "price": "от $69,99",
+    "priceNote": "MOFT · базовая цена в долларах США; зависит от комплектации"
   },
   {
     "id": "lera-joseph-joseph-dash",
     "title": "Joseph Joseph Dash — ступка с пестиком",
     "category": "Кухня",
     "url": "https://eu.josephjoseph.com/products/dash-pestle-mortar-with-bamboo?utm_source=chatgpt.com",
-    "shop": "Joseph Joseph"
+    "shop": "Joseph Joseph",
+    "price": "€54,99",
+    "priceNote": "Mangas · Кипр",
+    "priceHref": "https://mangas.com.cy/en/products/home-and-decoration-5/kitchen-and-serving-503/kitchen-tools-50302/5028420003802"
   },
   {
     "id": "lera-le-creuset-azure",
     "title": "Le Creuset Azure — чугунная глубокая сковорода 26 см",
     "category": "Кухня",
     "url": "https://www.hadjikyriakos.com.cy/product/le-creuset-azure-cast-iron-deep-skillet-26cm/?utm_source=chatgpt.com",
-    "shop": "Hadjikyriakos"
+    "shop": "Hadjikyriakos",
+    "price": "€209",
+    "priceNote": "Hadjikyriakos · Кипр"
   },
   {
     "id": "lera-lodge-blacklock",
     "title": "Lodge Blacklock BL96SK — чугунная сковорода 26 см",
     "category": "Кухня",
     "url": "https://www.skroutz.cy/s/50991919/Lodge-Mantemenio-Tigani-Blacklock-26-03-Ek-Bl96sk.html?utm_source=chatgpt.com",
-    "shop": "Skroutz"
+    "shop": "Skroutz",
+    "price": "€110",
+    "priceNote": "The BBQ Store · Кипр, ограниченный запас",
+    "priceHref": "https://www.thebbqstore.com.cy/cgibin/hweb?-Sr=&-V=products&-dproducts.html=&_FBRAND=8446&_FCATEGORY=201007&_VBRAND=8446&_VCATEGORY=201007"
   },
   {
     "id": "lera-lego-ford-anglia",
     "title": "LEGO Harry Potter — Enchanted Flying Ford Anglia (76470)",
     "category": "LEGO",
     "url": "https://www.lego.com/en-us/product/enchanted-flying-ford-anglia-76470",
-    "shop": "LEGO"
+    "shop": "LEGO",
+    "price": "€84,95",
+    "priceNote": "Stephanis · Кипр",
+    "priceHref": "https://www.stephanis.com.cy/en/products/gaming/kids-toys-and-crafts/activity-and-building-toys/410733"
   },
   {
     "id": "lera-teffi",
@@ -224,21 +264,28 @@ export const leraWishes = [
     "category": "Книги",
     "url": "https://mnogoknig.com/en/products/1683142/forgotten-teffi-about-the-titanic-comets-fortune-tellers-spring-and-the-end-of-the-world",
     "shop": "Mnogoknig",
-    "detail": "Нет в наличии. Возможно, можно заказать через Mnogoknig — уточнить у магазина."
+    "detail": "Нет в наличии. Возможно, можно заказать через Mnogoknig — уточнить у магазина.",
+    "price": "€14,99",
+    "priceNote": "Kniga.lv · нет в наличии",
+    "priceHref": "https://kniga.lv/en/shop/zabitaja-teffi-o-titanike-kometah-gadalkah-vesne-i-konce-sveta"
   },
   {
     "id": "lera-moya-kuhnya",
     "title": "Моя кухня. Моё меню",
     "category": "Книги",
     "url": "https://mnogoknig.com/en/products/1470925/moia-kuxnia-moe-meniu",
-    "shop": "Mnogoknig"
+    "shop": "Mnogoknig",
+    "price": "€14,99",
+    "priceNote": "Mnogoknig · нет в наличии"
   },
   {
     "id": "lera-istoriya-vodki",
     "title": "История водки (XIV–XX вв.)",
     "category": "Книги",
     "url": "https://mnogoknig.com/en/products/1523181/istoriia-vodki-xiv-xx-vv",
-    "shop": "Mnogoknig"
+    "shop": "Mnogoknig",
+    "price": "€15,69",
+    "priceNote": "Mnogoknig · нет в наличии"
   },
   {
     "id": "lera-leskov",
@@ -246,13 +293,18 @@ export const leraWishes = [
     "category": "Книги",
     "url": "https://kniga.lv/shop/leskov-prozevannyj-genij-2",
     "shop": "Kniga.lv",
-    "detail": "Нет в наличии. Возможно, можно заказать через Mnogoknig — уточнить у магазина."
+    "detail": "Нет в наличии. Возможно, можно заказать через Mnogoknig — уточнить у магазина.",
+    "price": "€29,99",
+    "priceNote": "Kniga.lv · нет в наличии"
   },
   {
     "id": "lera-edgar-allan-poe",
     "title": "Эдгар Аллан По — любая книга",
     "category": "Книги",
-    "detail": "Любое произведение в красивом издании."
+    "detail": "Любое произведение в красивом издании.",
+    "price": "€9,99",
+    "priceNote": "Например: «Кошмары Эдгара Аллана По» · Mnogoknig",
+    "priceHref": "https://mnogoknig.com/ru/products/1730508/kosmary-edgara-allana-po"
   }
 ];
 
