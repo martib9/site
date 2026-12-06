@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { attachDatabasePool } from '@vercel/functions';
-import { wishes } from '../../../data/wishlist';
+import { wishlists } from '../../../data/wishlist';
 
 const COOKIE = 'martib_wish_v1';
-const IDS = wishes.map(({ id }) => id);
+const IDS = Object.values(wishlists).flatMap((items) => items.map(({ id }) => id));
 const allowed = new Set(IDS);
 const prod = process.env.NODE_ENV === 'production';
 let pool;

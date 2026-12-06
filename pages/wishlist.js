@@ -1,9 +1,9 @@
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
-import { wishes } from '../data/wishlist';
+import { wishlists } from '../data/wishlist';
 
 const endpoint = '/api/wishlist/reservations';
-const sections = Array.from(new Set(wishes.map(({ category }) => category)));
+const owners = [['danya', 'Даня'], ['lera', 'Лера']];
 
 async function statusRequest(action, id) {
   const response = await fetch(endpoint, action ? {
@@ -121,6 +121,7 @@ function useRainbowTrail(canvasRef, enabled) {
 }
 
 export default function Wishlist() {
+  const [owner, setOwner] = useState('danya');
   const [onlyFree, setOnlyFree] = useState(false);
   const [booked, setBooked] = useState(null);
   const [pending, setPending] = useState(null);
@@ -178,7 +179,7 @@ export default function Wishlist() {
     }
     setTiltStatus('Нажми на страницу, чтобы разрешить наклон фона.');
     function firstTap(event) {
-      if (permissionAsked.current || !event.isTrusted || event.target.closest?.('[data-motion-button],a,.reserve,.release')) return;
+      if (permissionAsked.current || !event.isTrusted || event.target.closest?.('[data-motion-button],a,.reserve,.release,.owners')) return;
       document.removeEventListener('click', firstTap, true);
       enableTilt();
     }
@@ -346,6 +347,8 @@ export default function Wishlist() {
     }
   }
 
+  const wishes = wishlists[owner];
+  const sections = Array.from(new Set(wishes.map(({ category }) => category)));
   const free = booked && wishes.filter(({id}) => !booked[id]).length;
   const shown = onlyFree && booked ? wishes.filter(({id}) => !booked[id]) : wishes;
   return (
@@ -374,6 +377,12 @@ export default function Wishlist() {
             <button type="button" className="toys" data-motion-button aria-pressed={effects} onClick={toggleEffects}><span aria-hidden="true">✦</span> Эффекты</button>
           </div>
           {tiltStatus && <p className="tiltStatus" role="status">{tiltStatus}</p>}
+          <div className="view owners" role="group" aria-label="Чей вишлист">
+            {owners.map(([id, name]) => (
+              <button key={id} type="button" aria-pressed={owner === id} aria-controls="wish-list"
+                onClick={() => { setOwner(id); setMessage(''); }}>{name}</button>
+            ))}
+          </div>
           <div className="bar">
             <div className="view" role="group" aria-label="Какие подарки показать">
               <button type="button" aria-pressed={!onlyFree} onClick={() => setOnlyFree(false)}>Все</button>
@@ -388,6 +397,7 @@ export default function Wishlist() {
             <button type="button" className="retry" onClick={refresh}>Проверить ещё раз</button></>
           ) : !booked ? 'Загружаю статус брони…' : message}
         </div>
+        <div id="wish-list" role="region" aria-label={'Вишлист: ' + owners.find(([id]) => id === owner)[1]}>
         {shown.length === 0 && <p className="empty">Свободных позиций пока нет.</p>}
         {sections.map((category, index) => {
           const group = shown.filter((wish) => wish.category === category);
@@ -403,8 +413,8 @@ export default function Wishlist() {
                   return (
                     <li key={wish.id} className="item" data-state={state || 'free'}>
                       <div className="copy">
-                        <h3><a href={wish.url} target="_blank" rel="noopener noreferrer">{wish.title}</a></h3>
-                        <p>{wish.detail}</p>
+                        <h3>{wish.url ? <a href={wish.url} target="_blank" rel="noopener noreferrer">{wish.title}</a> : wish.title}</h3>
+                        {wish.detail && <p>{wish.detail}</p>}
                       </div>
                       <div className="meta">
                         <div className="cost">
@@ -412,7 +422,7 @@ export default function Wishlist() {
                             <a className="price" href={wish.priceHref || wish.url} target="_blank" rel="noopener noreferrer"
                               aria-label={wish.price + (wish.priceNote ? ', ' + wish.priceNote : '')}
                               title={wish.priceNote || (wish.shop + ' · цена на 3 декабря')}>{wish.price}</a>
-                          ) : <a className="price unknown" href={wish.url} target="_blank" rel="noopener noreferrer">Цена на {wish.shop}</a>}
+                          ) : wish.url && <a className="price unknown" href={wish.url} target="_blank" rel="noopener noreferrer">Цена на {wish.shop}</a>}
                           {wish.priceNote && <span className="priceNote">{wish.priceNote}</span>}
                         </div>
                         {taken ? <span className="taken">Занято</span> : (
@@ -431,6 +441,7 @@ export default function Wishlist() {
             </section>
           );
         })}
+        </div>
         <div className="clip-dock" onKeyDown={(event) => { if (help && event.key === 'Escape') closeHelp(); }}>
             <button type="button" className="clip" ref={clipButton} aria-expanded={help} aria-controls="wish-help" onClick={toggleHelp}>
               <svg width="42" height="45" viewBox="0 0 52 62" fill="none" aria-hidden="true">
@@ -520,6 +531,10 @@ export default function Wishlist() {
         .bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px}
         .view{display:flex;gap:4px}
         .view button{min-height:44px;padding:2px 7px;font-size:11px}
+        .owners{padding:8px 8px 0;gap:7px}
+        .owners button{flex:1;min-width:0;font-size:15px;letter-spacing:.03em}
+        .owners button[aria-pressed=true]{background:linear-gradient(180deg,#fbd7ff,#eaa5fa);color:#4b0962}
+        .owners button:focus-visible{outline:2px solid #5b1590;outline-offset:2px}
         .count{font-size:10px;font-weight:bold;text-align:right}
         .status:not(:empty),.empty{margin:7px 9px;color:#702751;font-size:11px}
         .retry{background:none;border:0;text-decoration:underline;padding:4px}
