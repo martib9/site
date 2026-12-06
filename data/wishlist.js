@@ -216,8 +216,8 @@ export const leraWishes = [
     "category": "Аксессуары",
     "url": "https://www.moft.com/products/movas-modular-case-for-iphone-duo?variant=44500493336663",
     "shop": "MOFT",
-    "price": "от $69,99",
-    "priceNote": "MOFT · базовая цена в долларах США; зависит от комплектации"
+    "price": "€84,95",
+    "priceNote": "MOFT · предзаказ, отправка с середины декабря"
   },
   {
     "id": "lera-joseph-joseph-dash",
