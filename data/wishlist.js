@@ -94,6 +94,52 @@ export const wishes = [
     "shop": "Fontaines D.C. EU",
     "url": "https://shop-eu.fontainesdc.com/products/dopamine-chamber-black-vinyl",
     "price": "€26,99"
+  },
+  {
+    "id": "peak-design-form-rope-black-standard",
+    "title": "Peak Design Form Rope",
+    "detail": "Чёрный ремень для камеры, размер Standard.",
+    "category": "Фотоаксессуары",
+    "shop": "Peak Design EU",
+    "url": "https://www.peakdesign.com/eu/products/form-rope-strap?Color=Black&Size=Standard",
+    "price": "€49,99"
+  },
+  {
+    "id": "camera-grip-b0djnxz97t",
+    "title": "Рукоятка для Leica D-Lux 8",
+    "detail": "Модель Amazon.es: B0DJNXZ97T.",
+    "category": "Фотоаксессуары",
+    "shop": "Amazon.es",
+    "url": "https://www.amazon.es/-/en/Release-Enhancing-Feeling-Youtuber-Recording/dp/B0DJNXZ97T"
+  },
+  {
+    "id": "camera-grip-b0dh1rbwlk",
+    "title": "Металлическая рукоятка для камеры",
+    "detail": "Нескользящий хват, модель Amazon.es: B0DH1RBWLK.",
+    "category": "Фотоаксессуары",
+    "shop": "Amazon.es",
+    "url": "https://www.amazon.es/-/en/Metal-Camera-Non-Slip-Better-Balance/dp/B0DH1RBWLK?th=1"
+  },
+  {
+    "id": "rock-n-roll-soft-release-red",
+    "title": "Rock n Roll The Original Soft Release Button",
+    "detail": "Красная накладка на кнопку спуска с резьбой.",
+    "category": "Фотоаксессуары",
+    "shop": "Rock n Roll",
+    "url": "https://rocknrollstraps.com/shop/soft-release-buttons/soft-release-button-red/",
+    "price": "€45",
+    "priceNote": "Сейчас нет в наличии · НДС при оформлении"
+  },
+  {
+    "id": "leica-dlux8-halfcase-cognac",
+    "title": "Leica D-Lux 8 Leather Halfcase",
+    "detail": "Кожаный получехол, цвет Cognac, артикул 19685.",
+    "category": "Фотоаксессуары",
+    "shop": "Leica",
+    "url": "https://leica-camera.com/en-int/photography/accessories/cases/halfcase-d-lux-8-leather-cognac",
+    "price": "€155",
+    "priceNote": "Официальный магазин Leica · Германия",
+    "priceHref": "https://leica-camera.com/de-DE/fotografie/accessoires/huellen/protektor-d-lux-8-leder-cognac/jetzt-kaufen"
   }
 ];
 
