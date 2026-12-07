@@ -488,11 +488,20 @@ export default function Wishlist() {
                     <li key={wish.id} className="item" data-state={state || 'free'}>
                       <div className="copy">
                         <h3>{wish.url ? <a href={wish.url} target="_blank" rel="noopener noreferrer">{wish.title}</a> : wish.title}</h3>
-                        {wish.detail && <p>{wish.detail}</p>}
+                        {wish.detail && (lera ? (
+                          <p className="lera-comment"><span>Комментарий Леры</span>{wish.detail}</p>
+                        ) : <p>{wish.detail}</p>)}
                       </div>
                       <div className="meta">
                         <div className="cost">
-                          {wish.price ? (
+                          {wish.variants ? (
+                            <div className="wish-variants">
+                              {wish.variants.map((variant) => (
+                                <a key={variant.url} href={variant.url} target="_blank" rel="noopener noreferrer"
+                                  aria-label={variant.title + ', ' + variant.price}>{variant.label} · {variant.price}</a>
+                              ))}
+                            </div>
+                          ) : wish.price ? (
                             <a className="price" href={wish.priceHref || wish.url} target="_blank" rel="noopener noreferrer"
                               aria-label={wish.price + (wish.priceNote ? ', ' + wish.priceNote : '')}
                               title={wish.priceNote || (wish.shop + ' · цена на 3 декабря')}>{wish.price}</a>
@@ -706,6 +715,28 @@ export default function Wishlist() {
         .lera-wishlist .reserve,.lera-wishlist .release{background:#e8ebee;color:#293d55;border:1px solid #aeb8c3;border-radius:3px}
         .lera-wishlist .release{background:#f3e1d7;color:#743e31;border-color:#c29e8f}
         @media(min-width:650px){.lera-cover{min-height:267px}.lera-jumps{padding-inline:25px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:14px}.lera-wishlist section{margin-top:22px}}
+        .lera-wishlist h1{font:650 clamp(27px,6.6vw,56px)/1.01 system-ui,sans-serif;letter-spacing:-.055em}
+        .lera-wishlist h1 em{font-style:normal;font-weight:650}
+        .lera-wishlist .owners button{font:600 14px/1.2 system-ui,sans-serif}
+        .lera-wishlist h2{font:650 17px/1.25 system-ui,sans-serif;letter-spacing:0}
+        .lera-wishlist .item h3{font:600 14px/1.36 system-ui,sans-serif}
+        .lera-wishlist ul{display:block}
+        .lera-wishlist .item,.lera-wishlist .item:nth-child(even){
+          padding:9px 0;gap:6px;border:0;border-bottom:1px solid #ded5c9;border-radius:0;background:transparent
+        }
+        .lera-wishlist .item[data-state=taken]{background:transparent}
+        .lera-wishlist .item[data-state=taken] h3{text-decoration:line-through;text-decoration-color:#c2b9ad}
+        .lera-wishlist .copy .lera-comment{display:block;margin:7px 0 0;padding:7px 10px 8px;
+          border-left:3px solid #965746;background:#f2e7db;color:#382925;font-size:13px;line-height:1.45;white-space:pre-wrap
+        }
+        .lera-comment span{display:block;margin-bottom:3px;font-size:11px;font-weight:750;color:#763a2d}
+        .wish-variants{display:flex;flex-wrap:wrap;gap:5px 12px}
+        .wish-variants a{color:var(--forest);font-size:13px;font-weight:650;text-underline-offset:3px;white-space:nowrap;line-height:1.65}
+        .lera-wishlist .price{font-size:13px}
+        @media(min-width:650px){
+          .lera-wishlist .item,.lera-wishlist .item:nth-child(even){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,252px);align-items:start;gap:14px;padding:10px 2px}
+          .lera-wishlist .copy .lera-comment{max-width:62ch}
+        }
         @media(prefers-reduced-motion:reduce){.backdrop{transform:none;transition:none}.fly{display:none}.clip svg{animation:none}}
       `}</style>
     </>

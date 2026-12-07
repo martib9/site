@@ -305,6 +305,36 @@ export const leraWishes = [
     "price": "€9,99",
     "priceNote": "Например: «Кошмары Эдгара Аллана По» · Mnogoknig",
     "priceHref": "https://mnogoknig.com/ru/products/1730508/kosmary-edgara-allana-po"
+  },
+  {
+    "id": "lera-lululemon-the-mat-3mm",
+    "title": "lululemon The Mat 3 mm — коврик для йоги",
+    "url": "https://www.eu.lululemon.com/en-lu/p/the-mat-3mm-made-with-fsc™-certified-rubber/prod3470166.html?dwvar_prod3470166_color=082051",
+    "category": "Спорт",
+    "shop": "lululemon",
+    "price": "€88",
+    "priceNote": "lululemon EU · цена модели, наличие цвета уточнить"
+  },
+  {
+    "id": "lera-scalp-brush-world-premium-gold",
+    "title": "S・HEART・S Scalp Brush World Premium Gold",
+    "category": "Красота и уход",
+    "shop": "BFJ · Кипр",
+    "detail": "Любая из этих двух расчёсок — моя большая мечта! Можно подарить любую: Long или Short. Две не нужны, хочу только одну.",
+    "variants": [
+      {
+        "title": "S・HEART・S Scalp Brush World Premium Long Gold",
+        "label": "Long Gold",
+        "price": "€130",
+        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-long-gold"
+      },
+      {
+        "title": "S・HEART・S Scalp Brush World Premium Short Gold",
+        "label": "Short Gold",
+        "price": "€120",
+        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-short-gold"
+      }
+    ]
   }
 ];
 
