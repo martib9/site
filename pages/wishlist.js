@@ -384,29 +384,45 @@ export default function Wishlist() {
         <header className="mast">
           {lera ? <div className="lera-cover">
             <div className="lera-intro">
-              <p className="lera-kicker">ЛИЧНАЯ КОЛЛЕКЦИЯ <span>№ 02</span></p>
+              <p className="lera-kicker">ЛИЧНАЯ ПОДБОРКА <span>02</span></p>
               <h1>Вишлист<br /><em>Леры</em></h1>
-              <p className="lera-deck">Вещи, которым я буду рада.</p>
+              <p className="lera-deck">{wishes.length} идей для подарков</p>
             </div>
-            <svg className="lera-plate" viewBox="0 0 270 215" aria-hidden="true" focusable="false">
+            <svg className="lera-plate" viewBox="0 0 360 294" aria-hidden="true" focusable="false">
               <defs>
-                <pattern id="lera-grain" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 6L7 0" stroke="#f7e9c5" strokeWidth=".38" opacity=".27" /></pattern>
-                <clipPath id="lera-window"><path d="M19 191V82a116 64 0 0 1 232 0v109z" /></clipPath>
+                <pattern id="lera-print" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#222330" opacity=".23" /></pattern>
+                <pattern id="lera-denim" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 4L4-1M2 5l3-3" stroke="#e1dfd7" strokeWidth=".55" opacity=".54"/></pattern>
               </defs>
-              <g clipPath="url(#lera-window)">
-                <path fill="#d9c8a9" d="M0 0h270v215H0z" />
-                <circle cx="181" cy="58" r="24" fill="#ad5945" />
-                <path fill="#adad89" d="M0 107l36-14 40-31 34 22 31-31 72 63 57-30v129H0z" />
-                <path fill="#788665" d="M0 127l43-22 49 16 32-19 31 17 64-24 51 24v96H0z" />
-                <path fill="#4a5740" d="M0 148l45-17 63 17 31 1 54-22 77 18v70H0z" />
-                <path fill="#263930" d="M0 172l76-19 41 16 70-10 83-12v68H0z" />
-                <path d="M185 133c-53 11-95 25-55 33 21 5 13 12-29 29" fill="none" stroke="#e1c18b" strokeWidth="2" opacity=".9" />
-                <path fill="#263930" d="M45 61l-14 33h7l-14 23h10l-18 25h28v29h4v-29h29l-18-25h10L55 94h7zm194 35l-10 25h5l-13 18h8l-15 19h23v21h3v-21h24l-15-19h8l-13-18h5z" />
-                <path fill="url(#lera-grain)" d="M0 0h270v215H0z" />
+              <path d="M33 95h273M33 136h273M33 177h273M33 218h273" stroke="#695a50" opacity=".17" strokeDasharray="1 5" />
+              <g transform="translate(178 18) rotate(10 65 93)">
+                <path d="M3 5h128v174H3z" fill="#302b28" opacity=".12" />
+                <path d="M0 0h128v174H0z" fill="#552923"/>
+                <path d="M8 9h112v145H8z" fill="#ad5143" />
+                <path d="M8 9h112v145H8z" fill="url(#lera-print)" />
+                <path d="M99 23C108 49 90 72 62 70 84 61 85 43 79 29c7-5 14-7 20-6Z" fill="#f3deb3" />
+                <path d="M88 74l4 4 5-2-2 5 4 4-6-1-2 5-2-5-6-1 5-3zM28 34l2 5 5 1-4 3v5l-3-3-4 3 1-5-4-3 5-1z" fill="#f4d0a6"/>
+                <path d="M15 156q48-39 99-22" stroke="#f6ddb3" strokeWidth="1.5" fill="none" />
               </g>
-              <path d="M19 191V82a116 64 0 0 1 232 0v109z" fill="none" stroke="#efe2ba" strokeWidth="1.25" />
-              <path d="M20 200h230" fill="none" stroke="#efe2ba" strokeWidth="1" opacity=".52" />
-              <path d="M135 197l3 3-3 3-3-3z" fill="#efe2ba" />
+              <g transform="translate(35 18) rotate(-13 89 109)">
+                <path d="M4 5h165v213H4z" fill="#392f26" opacity=".16" />
+                <path d="M0 0h165v213H0z" fill="#f9f0da" stroke="#9c8c76" />
+                <path d="M10 10h145v170H10z" fill="#d9cbbb" />
+                <path d="M10 10h145v170H10z" fill="url(#lera-print)" />
+                <path d="M57 47l-21 7-14 92 20 4 11-56-2 68 64 1-4-69 12 56 19-4-15-92-22-7-10-10H67z" fill="#37546f" stroke="#29384d" strokeWidth="2.2" strokeLinejoin="round" />
+                <path d="M57 47l-21 7-14 92 20 4 11-56-2 68 64 1-4-69 12 56 19-4-15-92-22-7-10-10H67z" fill="url(#lera-denim)" />
+                <path d="M65 40l15 23-10 15-13-31zm33 0L83 63l12 15 13-29z" fill="#7793a9" stroke="#d4c6a9" strokeWidth="1.3" strokeLinejoin="round" />
+                <path d="M82 64v96M82 74l-7 68m-22-27 21 3m16 0 22-4M52 157h63M26 137l18 3m76 0 20-4M58 90l15 1-1 15-14-1zm33 1 15-2 2 15-14 2z" stroke="#cfb997" strokeWidth="1.15" fill="none" />
+                <path d="M15 196h59m6 0h23m5 0h11m6 0h23" stroke="#6b5b51" opacity=".6" strokeWidth="1.3" />
+                <path d="M52 1l61 4-2 13-62-4z" fill="#e9b880" opacity=".64" />
+              </g>
+              <g transform="translate(149 164) rotate(7 84 55)">
+                <path d="M3 4h174v96H3z" fill="#443830" opacity=".14" />
+                <path d="M0 0h174v94H0z" fill="#fae8c9" stroke="#a78b72" />
+                <path d="M9 10h156v73H9z" fill="none" stroke="#9e5347" strokeDasharray="2 3" opacity=".7"/>
+                <path d="M41 63c5-13 9-24 23-26l9-15 7 11 14-1 10-10 4 19c12 6 14 24 2 31-13 8-54 9-63-1m60 3c15 7 28-2 27-9-1-6-14-6-16 0M73 52l5-1m15-1 5 1m-13 6 4 2-1 4m-1 1-5 1m5-1 5 1M63 63l-11-3m12 7-13 1m52-5 13-4m-12 8 12 1" stroke="#67392f" strokeWidth="2.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M131 22v23m-11-12 23 0m-19-7 15 15m-15 0 15-15" stroke="#a24e3e" strokeWidth="1.15" strokeLinecap="round" />
+              </g>
+              <path d="M309 68l5 8 11 1-7 7 2 10-10-5-9 5 2-10-8-7 11-2zm-6 169-2 14-14 4 14 3 3 14 4-14 14-4-14-3z" fill="#a24d3d"/>
             </svg>
           </div> : <>
           <div className="window-title" aria-hidden="true">
@@ -438,6 +454,11 @@ export default function Wishlist() {
             {booked && <span className="count">{free} из {wishes.length} свободно</span>}
           </div>
         </header>
+        {lera && <nav className="lera-jumps" aria-label="Категории вишлиста">
+          {sections.map((category, index) => shown.some((wish) => wish.category === category) && (
+            <a key={category} href={'#wish-category-' + index}>{category}</a>
+          ))}
+        </nav>}
         <div className="status" role="status" aria-live="polite">
           {offline ? (
             <><span>Статус брони сейчас недоступен.</span>{' '}
@@ -651,6 +672,32 @@ export default function Wishlist() {
         .lera-wishlist :is(.reserve,.release):not(:disabled):hover{background:var(--forest);color:#fff8e8}
         @media(max-width:360px){.lera-cover{padding:12px 8px}.lera-wishlist .priceNote{font-size:10px}.lera-wishlist .reserve,.lera-wishlist .release{padding-inline:6px}}
         @media(min-width:650px){.lera-wishlist{margin:30px auto 64px}.lera-wishlist .mast{padding-inline:22px}.lera-cover{margin-top:22px;padding:25px 28px}.lera-wishlist #wish-list{padding:0 22px 24px}.lera-wishlist ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:12px}.lera-wishlist .priceNote,.lera-wishlist .copy p{font-size:12px}}
+        html:has(.lera-wishlist){scrollbar-color:#746555 #f2eade}
+        body:has(.lera-wishlist){background-color:#f0e9de;background-image:repeating-linear-gradient(90deg,transparent 0 6px,rgba(58,46,36,.024) 7px,transparent 8px)}
+        .lera-wishlist{--ink:#302925;--paper:#fbf6ed;--forest:#263a51;--line:#d6c7b5;--rust:#8a3d32;border-radius:4px;box-shadow:0 12px 37px #40392812}
+        .lera-wishlist .mast{padding-inline:clamp(10px,2.4vw,25px)}
+        .lera-cover{grid-template-columns:1fr .95fr;gap:4px;min-height:180px;padding:12px clamp(9px,3vw,34px);background:#eee3d2;color:var(--ink);border:1px solid #d6c7b5}
+        .lera-cover::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(112deg,transparent 0 5px,#58483912 6px,transparent 7px);opacity:.28}
+        .lera-kicker{color:#64483e;letter-spacing:.11em}
+        .lera-kicker span{border-color:#9c7467}
+        .lera-wishlist h1{color:#272925;font-size:clamp(30px,8.35vw,76px);letter-spacing:-.075em}
+        .lera-wishlist h1 em{color:var(--rust)}
+        .lera-deck{color:#5e4d44}
+        .lera-plate{position:relative;max-height:254px}
+        .lera-wishlist .owners button,.lera-wishlist .bar .view button{border-radius:3px;background:#fcf7ed}
+        .lera-wishlist .owners button[aria-pressed=true]{background:var(--forest);border-color:var(--forest)}
+        .lera-wishlist .bar .view button[aria-pressed=true]{background:#e8eaf0;border-color:#aaaab1}
+        .lera-jumps{display:flex;flex-wrap:wrap;gap:5px 13px;padding:6px 12px 0}
+        .lera-jumps a{display:inline-flex;align-items:center;min-height:36px;color:#664b41;font-size:12px;text-underline-offset:3px;text-decoration-color:#c09f8c}
+        .lera-wishlist section{scroll-margin:10px}
+        .lera-wishlist .item,.lera-wishlist .item:nth-child(even){border:1px solid #e4d8c8;border-radius:4px;background:#fffbf2}
+        .lera-wishlist .item:nth-child(even){background:#f9f3e8}
+        .lera-wishlist .item[data-state=taken]{background:#eee9e2}
+        .lera-wishlist h2{color:#40322d}
+        .lera-wishlist .copy p,.lera-wishlist .priceNote{color:#5f534a}
+        .lera-wishlist .reserve,.lera-wishlist .release{background:#e8ebee;color:#293d55;border:1px solid #aeb8c3;border-radius:3px}
+        .lera-wishlist .release{background:#f3e1d7;color:#743e31;border-color:#c29e8f}
+        @media(min-width:650px){.lera-cover{min-height:267px}.lera-jumps{padding-inline:25px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:14px}.lera-wishlist section{margin-top:22px}}
         @media(prefers-reduced-motion:reduce){.backdrop{transform:none;transition:none}.fly{display:none}.clip svg{animation:none}}
       `}</style>
     </>
