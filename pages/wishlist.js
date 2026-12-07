@@ -143,10 +143,28 @@ export default function Wishlist() {
   const backdrop = useRef(null);
   const clipButton = useRef(null);
 
-  useRainbowTrail(trail, effects);
+  const lera = owner === 'lera';
+  const y2kEffects = effects && !lera;
+  useRainbowTrail(trail, y2kEffects);
 
   useEffect(() => {
-    if (!effects || manualHelp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const syncOwner = () => setOwner(new URLSearchParams(window.location.search).get('for') === 'lera' ? 'lera' : 'danya');
+    syncOwner();
+    window.addEventListener('popstate', syncOwner);
+    return () => window.removeEventListener('popstate', syncOwner);
+  }, []);
+
+  function switchOwner(id) {
+    setOwner(id);
+    setMessage('');
+    const url = new URL(window.location.href);
+    if (id === 'lera') url.searchParams.set('for', 'lera');
+    else url.searchParams.delete('for');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  }
+
+  useEffect(() => {
+    if (!y2kEffects || manualHelp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let hide = 0;
     function speak() {
       if (document.hidden || document.activeElement?.closest('.clip-dock')) return;
@@ -166,11 +184,11 @@ export default function Wishlist() {
       clearTimeout(hide);
       clearInterval(cycle);
     };
-  }, [effects, manualHelp]);
+  }, [y2kEffects, manualHelp]);
 
   useEffect(() => {
     const O = window.DeviceOrientationEvent;
-    if (!effects || !O || !window.isSecureContext || !window.matchMedia('(any-pointer: coarse)').matches ||
+    if (!y2kEffects || !O || !window.isSecureContext || !window.matchMedia('(any-pointer: coarse)').matches ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches || permissionAsked.current) return;
     if (typeof O.requestPermission !== 'function') {
       permissionAsked.current = true;
@@ -185,9 +203,10 @@ export default function Wishlist() {
     }
     document.addEventListener('click', firstTap, true);
     return () => document.removeEventListener('click', firstTap, true);
-  }, [effects, tilt]);
+  }, [y2kEffects, tilt]);
 
   useEffect(() => {
+    if (lera) return;
     const layer = backdrop.current;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointer = window.matchMedia('(hover: hover) and (pointer: fine)');
@@ -243,7 +262,7 @@ export default function Wishlist() {
       window.removeEventListener('deviceorientation', orientation);
       screen.orientation?.removeEventListener?.('change', reset);
     };
-  }, [effects, tilt]);
+  }, [effects, tilt, lera]);
 
   function toggleTilt() {
     if (tilt) {
@@ -354,15 +373,42 @@ export default function Wishlist() {
   return (
     <>
       <Head>
-        <title>Вишлист · Martib</title>
+        <title>{lera ? 'Вишлист Леры · Martib' : 'Вишлист · Martib'}</title>
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#ff68b3" />
+        <meta name="theme-color" content={lera ? "#f5f0e5" : "#ff68b3"} />
         <link key="site-favicon" rel="icon" href="/wishlist-favicon.svg" type="image/svg+xml" />
       </Head>
-      <div className="backdrop" ref={backdrop} aria-hidden="true" style={{ backgroundImage: wallpaper }} />
-      <canvas className="rainbow-trail" ref={trail} aria-hidden="true" />
-      <main className="wish y2k-wishlist" data-effects={effects ? 'on' : 'off'} lang="ru">
+      <div className="backdrop" ref={backdrop} hidden={lera} aria-hidden="true" style={{ backgroundImage: wallpaper }} />
+      <canvas className="rainbow-trail" ref={trail} hidden={lera} aria-hidden="true" />
+      <main className={lera ? "wish lera-wishlist" : "wish y2k-wishlist"} data-effects={effects ? 'on' : 'off'} lang="ru">
         <header className="mast">
+          {lera ? <div className="lera-cover">
+            <div className="lera-intro">
+              <p className="lera-kicker">ЛИЧНАЯ КОЛЛЕКЦИЯ <span>№ 02</span></p>
+              <h1>Вишлист<br /><em>Леры</em></h1>
+              <p className="lera-deck">Вещи, которым я буду рада.</p>
+            </div>
+            <svg className="lera-plate" viewBox="0 0 270 215" aria-hidden="true" focusable="false">
+              <defs>
+                <pattern id="lera-grain" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 6L7 0" stroke="#f7e9c5" strokeWidth=".38" opacity=".27" /></pattern>
+                <clipPath id="lera-window"><path d="M19 191V82a116 64 0 0 1 232 0v109z" /></clipPath>
+              </defs>
+              <g clipPath="url(#lera-window)">
+                <path fill="#d9c8a9" d="M0 0h270v215H0z" />
+                <circle cx="181" cy="58" r="24" fill="#ad5945" />
+                <path fill="#adad89" d="M0 107l36-14 40-31 34 22 31-31 72 63 57-30v129H0z" />
+                <path fill="#788665" d="M0 127l43-22 49 16 32-19 31 17 64-24 51 24v96H0z" />
+                <path fill="#4a5740" d="M0 148l45-17 63 17 31 1 54-22 77 18v70H0z" />
+                <path fill="#263930" d="M0 172l76-19 41 16 70-10 83-12v68H0z" />
+                <path d="M185 133c-53 11-95 25-55 33 21 5 13 12-29 29" fill="none" stroke="#e1c18b" strokeWidth="2" opacity=".9" />
+                <path fill="#263930" d="M45 61l-14 33h7l-14 23h10l-18 25h28v29h4v-29h29l-18-25h10L55 94h7zm194 35l-10 25h5l-13 18h8l-15 19h23v21h3v-21h24l-15-19h8l-13-18h5z" />
+                <path fill="url(#lera-grain)" d="M0 0h270v215H0z" />
+              </g>
+              <path d="M19 191V82a116 64 0 0 1 232 0v109z" fill="none" stroke="#efe2ba" strokeWidth="1.25" />
+              <path d="M20 200h230" fill="none" stroke="#efe2ba" strokeWidth="1" opacity=".52" />
+              <path d="M135 197l3 3-3 3-3-3z" fill="#efe2ba" />
+            </svg>
+          </div> : <>
           <div className="window-title" aria-hidden="true">
             <span>♥ MARTIB.APP</span><span className="window-controls"><i>_</i><i>□</i><i>×</i></span>
           </div>
@@ -377,10 +423,11 @@ export default function Wishlist() {
             <button type="button" className="toys" data-motion-button aria-pressed={effects} onClick={toggleEffects}><span aria-hidden="true">✦</span> Эффекты</button>
           </div>
           {tiltStatus && <p className="tiltStatus" role="status">{tiltStatus}</p>}
+          </>}
           <div className="view owners" role="group" aria-label="Чей вишлист">
             {owners.map(([id, name]) => (
               <button key={id} type="button" aria-pressed={owner === id} aria-controls="wish-list"
-                onClick={() => { setOwner(id); setMessage(''); }}>{name}</button>
+                onClick={() => switchOwner(id)}>{name}</button>
             ))}
           </div>
           <div className="bar">
@@ -404,7 +451,7 @@ export default function Wishlist() {
           if (!group.length) return null;
           return (
             <section key={category} aria-labelledby={'wish-category-' + index}>
-              <h2 id={'wish-category-' + index}>{category}</h2>
+              <h2 id={'wish-category-' + index}>{lera && <span className="lera-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>}{category}</h2>
               <ul>
                 {group.map((wish) => {
                   const state = booked?.[wish.id];
@@ -442,7 +489,7 @@ export default function Wishlist() {
           );
         })}
         </div>
-        <div className="clip-dock" onKeyDown={(event) => { if (help && event.key === 'Escape') closeHelp(); }}>
+        {!lera && <div className="clip-dock" onKeyDown={(event) => { if (help && event.key === 'Escape') closeHelp(); }}>
             <button type="button" className="clip" ref={clipButton} aria-expanded={help} aria-controls="wish-help" onClick={toggleHelp}>
               <svg width="42" height="45" viewBox="0 0 52 62" fill="none" aria-hidden="true">
                 <path d="M19 54v-35a10 10 0 0 1 20 0v29a14 14 0 0 1-28 0V15a7 7 0 0 1 14 0v26" stroke="#210c46" strokeWidth="8" strokeLinecap="round"/>
@@ -458,11 +505,13 @@ export default function Wishlist() {
             <p>{quips[quip]}</p>
             <button type="button" aria-label="Закрыть подсказку" onClick={closeHelp}>×</button>
           </aside>
-        </div>
+        </div>}
       </main>
       <style jsx global>{`
         body:has(.y2k-wishlist){margin:0;background:#ff68b3;color-scheme:light}
         html:has(.y2k-wishlist){color-scheme:light}
+        html:has(.lera-wishlist){color-scheme:light;scrollbar-color:#68705a #efeadf}
+        body:has(.lera-wishlist){margin:0;background:#f5f0e5;background-image:repeating-linear-gradient(110deg,transparent 0 5px,rgba(54,48,36,.025) 6px,transparent 7px)}
         @supports not selector(::-webkit-scrollbar) {
           html:has(.y2k-wishlist){scrollbar-color:#b44bf2 #ffbce8;scrollbar-width:auto}
         }
@@ -562,6 +611,46 @@ export default function Wishlist() {
         .wish[data-effects=off] .fly,.wish[data-effects=off] .clip svg{animation:none}
         .wish[data-effects=off] .fly{display:none}
         @media(min-width:540px){.wish{width:calc(100% - 72px);margin:26px auto 104px}.hero{min-height:155px}.toybar,.bar,h2,.item{padding-inline:13px}.item{display:grid;grid-template-columns:minmax(0,1fr) 225px;align-items:center;gap:12px}.reserve,.release,.taken{min-width:120px}.count,.view button,.toys,.clip{font-size:12px}.item h3{font-size:15px}.copy p{font-size:12px}}
+        .lera-wishlist{--ink:#252c23;--paper:#fbf8ee;--forest:#28392e;--line:#cfc5b2;--rust:#8b4234;--chrome:none;width:min(calc(100% - 24px),920px);margin:16px auto 44px;background:var(--paper);border:1px solid var(--line);outline:none;box-shadow:0 12px 32px #40392812;font:14px/1.5 system-ui,sans-serif}
+        .lera-wishlist .mast{background:transparent;border-bottom:1px solid var(--line);padding:0 12px}
+        .lera-cover{position:relative;display:grid;grid-template-columns:1.15fr .85fr;align-items:center;gap:6px;min-height:180px;margin:12px 0 0;padding:16px 12px;background:#28392e;color:#f8ecd1;overflow:hidden}
+        .lera-intro{min-width:0;position:relative;z-index:1}
+        .lera-kicker{display:flex;align-items:center;gap:5px;margin:0 0 12px;color:#eddec0;letter-spacing:.08em;font:600 clamp(8px,2.4vw,11px)/1.3 system-ui,sans-serif}
+        .lera-kicker span{padding-left:6px;border-left:1px solid #d5bd85;white-space:nowrap}
+        .lera-wishlist h1{white-space:normal;margin:0;padding:0;transform:none;text-transform:none;color:#f8ecd1;font:400 clamp(29px,8.5vw,68px)/.93 Georgia,serif;letter-spacing:-.05em;background:none;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;text-shadow:none;filter:none}
+        .lera-wishlist h1 em{color:#e9b08d;font-weight:400}
+        .lera-deck{margin:11px 0 0;color:#f6e8ca;font-size:clamp(10px,2.65vw,14px)}
+        .lera-plate{width:100%;height:auto;max-height:215px;justify-self:end}
+        .lera-wishlist .owners{padding:9px 0 0;gap:6px}
+        .lera-wishlist .owners button,.lera-wishlist .bar .view button{border:1px solid var(--line);border-radius:0;background:#f8f3e7;color:var(--ink);box-shadow:none}
+        .lera-wishlist .owners button{font:600 16px/1.2 Georgia,serif}
+        .lera-wishlist .owners button[aria-pressed=true]{color:#fff8e8;background:var(--forest);border-color:var(--forest)}
+        .lera-wishlist .bar{padding:7px 0;gap:8px}
+        .lera-wishlist .bar .view button{padding:3px 8px;font-size:12px}
+        .lera-wishlist .bar .view button[aria-pressed=true]{background:#e8e7d8;border-color:#a1a48f}
+        .lera-wishlist .count{font-size:11px;color:#4d5545}
+        .lera-wishlist :is(button,a):focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+        .lera-wishlist .status:not(:empty),.lera-wishlist .empty{color:var(--rust);margin:10px 12px;font-size:12px}
+        .lera-wishlist #wish-list{padding:0 12px 16px}
+        .lera-wishlist section{margin-top:19px}
+        .lera-wishlist h2{display:flex;align-items:center;gap:9px;margin:0 0 7px;padding:0 0 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--forest);text-transform:none;letter-spacing:-.02em;font:400 23px/1.15 Georgia,serif}
+        .lera-wishlist h2::before{content:none}
+        .lera-index{color:var(--rust);font:600 10px/1 system-ui,sans-serif;letter-spacing:.05em}
+        .lera-wishlist ul{display:grid;gap:7px}
+        .lera-wishlist .item,.lera-wishlist .item:nth-child(even){display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:8px;padding:10px 10px 7px;border:1px solid var(--line);background:#fffaf0;min-width:0}
+        .lera-wishlist .item[data-state=taken]{background:#eeebe0}
+        .lera-wishlist .item h3{color:var(--ink);font:600 16px/1.24 Georgia,serif}
+        .lera-wishlist h3 a{text-decoration:none}
+        .lera-wishlist h3 a:hover,.lera-wishlist .price:hover{color:var(--rust);text-decoration:underline}
+        .lera-wishlist .copy p,.lera-wishlist .priceNote{font-size:11px;color:#555748;line-height:1.42;overflow-wrap:anywhere}
+        .lera-wishlist .price{background:none;color:var(--forest);font-size:14px;padding:0;text-decoration-color:#9e9c87;text-underline-offset:3px}
+        .lera-wishlist .cost{gap:2px}
+        .lera-wishlist .reserve,.lera-wishlist .release,.lera-wishlist .taken{flex:none;min-width:0;max-width:100%;min-height:44px;padding:4px 8px;font-size:11px;border:1px solid #aeb19b;background:#ecebdd;color:#28392e}
+        .lera-wishlist .taken{border:0;background:none;color:#775043}
+        .lera-wishlist .release{background:#f1ddce;border-color:#c49c86}
+        .lera-wishlist :is(.reserve,.release):not(:disabled):hover{background:var(--forest);color:#fff8e8}
+        @media(max-width:360px){.lera-cover{padding:12px 8px}.lera-wishlist .priceNote{font-size:10px}.lera-wishlist .reserve,.lera-wishlist .release{padding-inline:6px}}
+        @media(min-width:650px){.lera-wishlist{margin:30px auto 64px}.lera-wishlist .mast{padding-inline:22px}.lera-cover{margin-top:22px;padding:25px 28px}.lera-wishlist #wish-list{padding:0 22px 24px}.lera-wishlist ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:12px}.lera-wishlist .priceNote,.lera-wishlist .copy p{font-size:12px}}
         @media(prefers-reduced-motion:reduce){.backdrop{transform:none;transition:none}.fly{display:none}.clip svg{animation:none}}
       `}</style>
     </>
