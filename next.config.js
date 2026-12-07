@@ -9,6 +9,7 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      { source: '/italy-2026', destination: '/italy-2026/index.html' },
       { source: '/budget', destination: '/budget/index.html' },
       { source: '/budget/', destination: '/budget/index.html' },
       { source: '/main/lera', destination: '/main/lera/index.html' },

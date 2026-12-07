@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f5">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="A slow winter journey through Lake Como, Lugano and Milan.">
+<title>Our Winter Trip · Como, Lugano & Milan</title>
+<style>
+:root {
+  color-scheme: light;
+  --canvas: #f5f7f5;
+  --paper: #fff;
+  --ink: #172824;
+  --muted: #4a6057;
+  --link: #185646;
+  --line: #cfdbd4;
+  --accent: #205849;
+  font: 16px/1.53 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--canvas); color: var(--ink) }
+a { color: var(--link); text-underline-offset: .2em }
+a:focus-visible, button:focus-visible { outline: 3px solid #916122; outline-offset: 3px }
+button { font: inherit }
+.shell { width: min(100%, 58rem); margin: auto; padding: 0 clamp(1rem, 3.7vw, 2.25rem) 2rem }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding: 1.5rem 0 0 }
+.brand, .trip-dates { font-size: .875rem; font-weight: 720; letter-spacing: .04em }
+.trip-dates { color: var(--muted); margin-top: .18rem }
+.hero { padding: clamp(1.7rem, 5vw, 3.1rem) 0 1.6rem }
+.hero h1 { font-size: clamp(2.2rem, 7vw, 4.65rem); line-height: 1.02; letter-spacing: -.057em; margin: 0; max-width: 13ch }
+.hero p { margin: .85rem 0 0; color: var(--muted) }
+.little { display: none }
+.overview-button, .day-footer button {
+  min-height: 44px; padding: .48rem .7rem; border: 1px solid var(--line); border-radius: .25rem;
+  color: var(--accent); background: var(--paper); cursor: pointer; font-size: .875rem; font-weight: 700;
+}
+.overview-button { white-space: nowrap }
+.day-footer button:disabled { visibility: hidden }
+.daybar { position: sticky; z-index: 4; top: 0; padding: .45rem 0; margin-bottom: 1.2rem; background: var(--canvas); border-block: 1px solid var(--line) }
+.daybar-scroll { display: flex; gap: .28rem; overflow-x: auto; overscroll-behavior-inline: contain; padding: .2rem .15rem }
+.date { flex: 1 0 2.67rem; min-height: 46px; text-decoration: none; text-align: center; display: grid; align-content: center; justify-items: center; line-height: 1.15; padding: .25rem; border: 1px solid var(--line); border-radius: .2rem; background: var(--paper); color: var(--ink) }
+.date span { font-size: .75rem; font-weight: 700 }
+.date strong { font-size: .97rem; margin-top: .1rem }
+.date[aria-selected="true"] { background: var(--accent); color: #fff; border-color: var(--accent) }
+.eyebrow, .day-label, .block .block-kicker { color: var(--accent); font-size: .875rem; font-weight: 750; margin: 0 0 .35rem; letter-spacing: .03em }
+#overview-title { font-size: 1.35rem; letter-spacing: -.02em; margin: 0 0 .35rem }
+.intro-line, .lede, .sub { color: var(--muted); margin: 0 0 1rem }
+.overview-grid, .day-content { display: grid; gap: .7rem }
+.overview-card, .block { background: var(--paper); border: 1px solid var(--line); border-radius: .25rem; padding: 1rem clamp(.85rem, 3vw, 1.3rem) }
+.overview-card { display: block; color: inherit; text-decoration: none }
+.overview-card:hover, .date:hover, button:not(:disabled):hover { border-color: var(--accent) }
+.overview-card h3, .block h3 { margin: .2rem 0 .5rem; font-size: 1.25rem; line-height: 1.2; letter-spacing: -.02em }
+.overview-card .sub { margin: 0 }
+.view { display: inline-block; margin-top: .5rem; color: var(--link); font-size: .875rem; font-weight: 720 }
+.day { scroll-margin-top: 85px }
+.day-heading { margin: 0 0 .9rem }
+.day h2 { margin: .1rem 0 .5rem; font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1.1; letter-spacing: -.04em }
+.tagline { display: flex; flex-wrap: wrap; gap: .45rem; margin: .85rem 0 0 }
+.pill { color: var(--accent); border: 1px solid var(--line); background: #e8f0eb; padding: .16rem .45rem; font-size: .875rem }
+.pill.amber { color: #76521e; background: #f8efdd; border-color: #e0d1b3 }
+.block p { margin: 0 }
+.block p + p { margin-top: .55rem }
+.block ul { margin: .6rem 0 0; padding-left: 1.35rem }
+.links { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin-top: .6rem }
+.links a { display: inline-flex; align-items: center; min-height: 36px; font-size: .9375rem; font-weight: 650 }
+.block .note { margin-top: .65rem; color: var(--muted); font-size: .9rem }
+.block .warning { color: #694719; margin-top: .6rem }
+.options, .storyline { margin-top: .7rem }
+.option, .step { padding: .65rem 0; border-top: 1px solid var(--line) }
+.option span { display: block; color: var(--muted); font-size: .9375rem; margin-top: .15rem }
+.step .time { color: var(--accent); font-weight: 750; font-size: .9rem; font-variant-numeric: tabular-nums }
+.step b { display: block }
+.step p { margin-top: .15rem; color: var(--muted) }
+.day-footer { display: flex; gap: .6rem; margin-top: .8rem }
+.day-footer button { flex: 1 }
+.site-footer { margin-top: 1.5rem; padding-top: .5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem }
+.site-footer p { margin: .4rem 0 }
+.no-script { display: none }
+[data-overview] { display: none }
+.js [data-overview] { display: inline-block }
+.js [hidden] { display: none !important }
+html:not(.js) .day { margin-top: 2rem }
+@media (min-width: 42rem) { .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 24rem) { .shell { padding-inline: .75rem } .date { flex-basis: 2.35rem } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top"><div><div class="brand">OUR WINTER TRIP ✧</div><div class="trip-dates">29 DEC 2026 — 05 JAN 2027</div></div><button class="overview-button" type="button" data-overview>All days</button></header>
+  <div class="hero"><h1>Lake Como,<br>Lugano &amp; Milan</h1><p>4 friends · 2 dachshunds · 8 days 🐾</p><span class="little">A slow little winter adventure, together.</span></div>
+  <nav class="daybar" aria-label="Choose a day"><div class="daybar-scroll" role="tablist" aria-label="Trip dates">
+    <a class="date" href="#dec29" role="tab" aria-controls="dec29" aria-selected="false"><span>DEC</span><strong>29</strong></a><a class="date" href="#dec30" role="tab" aria-controls="dec30" aria-selected="false"><span>DEC</span><strong>30</strong></a><a class="date" href="#dec31" role="tab" aria-controls="dec31" aria-selected="false"><span>DEC</span><strong>31</strong></a><a class="date" href="#jan01" role="tab" aria-controls="jan01" aria-selected="false"><span>JAN</span><strong>01</strong></a><a class="date" href="#jan02" role="tab" aria-controls="jan02" aria-selected="false"><span>JAN</span><strong>02</strong></a><a class="date" href="#jan03" role="tab" aria-controls="jan03" aria-selected="false"><span>JAN</span><strong>03</strong></a><a class="date" href="#jan04" role="tab" aria-controls="jan04" aria-selected="false"><span>JAN</span><strong>04</strong></a><a class="date" href="#jan05" role="tab" aria-controls="jan05" aria-selected="false"><span>JAN</span><strong>05</strong></a>
+  </div></nav>
+  <noscript><p class="no-script">JavaScript is off, so all eight days appear below. The place links still work.</p></noscript>
+  <main id="itinerary">
+  <section id="overview" aria-labelledby="overview-title"><h2 id="overview-title">The itinerary</h2><p class="intro-line">Choose a date to see the day’s plan. Booked transport is marked.</p><div class="overview-grid">
+    <a class="overview-card" href="#dec29" data-open><p class="day-label">TUE 29 DEC</p><h3>Arrival in Como</h3><p class="sub">Larnaca → Malpensa → Moltrasio</p><span class="view">Booked train · 18:19–19:50</span></a>
+    <a class="overview-card" href="#dec30" data-open><p class="day-label">WED 30 DEC</p><h3>Birthday in Como 🎂</h3><p class="sub">Como, coffee &amp; a special dinner</p><span class="view">4 restaurant options</span></a>
+    <a class="overview-card" href="#dec31" data-open><p class="day-label">THU 31 DEC</p><h3>Birthday &amp; New Year’s Eve</h3><p class="sub">Lake views and a celebration at home</p><span class="view">A cosy evening</span></a>
+    <a class="overview-card" href="#jan01" data-open><p class="day-label">FRI 01 JAN</p><h3>A day in Lugano 🇨🇭</h3><p class="sub">Swiss lake views, lunch &amp; a gentle walk</p><span class="view">See the day</span></a>
+    <a class="overview-card" href="#jan02" data-open><p class="day-label">SAT 02 JAN</p><h3>One last lakeside day</h3><p class="sub">Slow morning, then train to Milan</p><span class="view">See the day</span></a>
+    <a class="overview-card" href="#jan03" data-open><p class="day-label">SUN 03 JAN</p><h3>Art, stories &amp; Milan</h3><p class="sub">The Last Supper and the Monumental Cemetery</p><span class="view">See the day</span></a>
+    <a class="overview-card" href="#jan04" data-open><p class="day-label">MON 04 JAN</p><h3>Duomo &amp; Dune</h3><p class="sub">Coffee, local food and an IMAX night</p><span class="view">See the day</span></a>
+    <a class="overview-card" href="#jan05" data-open><p class="day-label">TUE 05 JAN</p><h3>Arrivederci, Italia</h3><p class="sub">One last coffee, then Malpensa</p><span class="view">Flight details</span></a>
+  </div></section>
+
+  <section class="day" id="dec29" aria-labelledby="title-dec29"><div class="day-heading"><p class="eyebrow">Tuesday · 29 December</p><h2 id="title-dec29">Arrival in Como</h2><p class="lede">An easy landing day: train through Switzerland, a short taxi and a quiet evening at the house.</p><div class="tagline"><span class="pill blue">Travel day</span><span class="pill">🐾 Travelling with dogs</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">16:45 · Malpensa T1</p><h3>Land, then head for the lake</h3><p>Flight <strong>CY342</strong> arrives from Larnaca at 16:45. Leave time for arrival formalities and the dogs before heading to the airport train station.</p><div class="links"><a href="https://www.milanomalpensa-airport.com/en/from-to/by-train" target="_blank" rel="noopener noreferrer">Malpensa trains</a></div></div>
+    <div class="block" id="outbound-train">
+      <p class="block-kicker">Tuesday, 29 December · 18:19–19:50</p>
+      <h3>Booked train via Switzerland</h3>
+      <div class="storyline">
+        <div class="step"><div class="time">18:19 – 19:27</div><b>Malpensa Aeroporto T1 → Mendrisio</b><p>TILO S50. Stay on board at Cantello Gaggiolo; it is a ticket boundary, not a transfer.</p></div>
+        <div class="step"><div class="time">19:27 – 19:32</div><b>Change at Mendrisio · 5 minutes</b><p>Check the station boards for the platform for Como.</p></div>
+        <div class="step"><div class="time">19:32 – 19:50</div><b>Mendrisio → Como S. Giovanni</b><p>TILO S10 via Chiasso. Stay on board at Chiasso.</p></div>
+      </div>
+      <p class="note"><strong>Class on the tickets:</strong> 1st class from Malpensa to Cantello Gaggiolo, then 2nd class for the remainder. Times are local. Keep pet travel documents and carriers handy; check dog boarding and fares separately.</p>
+      <div class="links"><a href="https://www.sbb.ch/en?stops=Malpensa+Aeroporto+T1_I8325635~Como+S.+Giovanni_I8301307&amp;day=2026-12-29&amp;time=18_15&amp;moment=dep" target="_blank" rel="noopener noreferrer">Check public SBB timetable</a><a href="https://www.sbb.ch/en/travel-information/individual-needs/travelling-with-dogs.html" target="_blank" rel="noopener noreferrer">SBB dog travel rules</a></div>
+    </div>
+    <div class="block"><p class="block-kicker">After 19:50 · Como S. Giovanni</p><h3>Taxi to Moltrasio</h3><p>Arrange a car with room for four adults, two dogs and luggage; confirm the fare before booking.</p><div class="links"><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Como taxi</a></div></div>
+    <div class="block"><p class="block-kicker">Evening</p><h3>Settle in ✨</h3><p>Check in, take a short gentle walk with the dogs, and have an easy dinner. Save the exploring for tomorrow.</p></div>
+  </div></section>
+
+  <section class="day" id="dec30" aria-labelledby="title-dec30"><div class="day-heading"><p class="eyebrow">Wednesday · 30 December</p><h2 id="title-dec30">Birthday in Como 🎂</h2><p class="lede">A slow day in Como with good coffee, the lake and a special Italian dinner.</p><div class="tagline"><span class="pill">Birthday day</span><span class="pill blue">Como</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning · Moltrasio → Como</p><h3>Coffee &amp; an easy wander</h3><p>Take a local bus or pre-booked taxi into Como. Try specialty coffee and something from the bakery at <strong>Wolfox Roastery</strong>, then explore the old town and lakefront at the dogs’ pace.</p><div class="links"><a href="https://www.wolfox.coffee/italy" target="_blank" rel="noopener noreferrer">Wolfox</a><a href="https://www.google.com/maps/search/?api=1&query=Como+lakeside+promenade" target="_blank" rel="noopener noreferrer">Como waterfront</a></div><p class="note">Check holiday opening hours and confirm indoor space for both dogs.</p></div>
+    <div class="block"><p class="block-kicker">Afternoon</p><h3>Pick up New Year’s supplies</h3><p>On the way home, shop for the 31 December dinner while supermarkets are more likely to be open. Pick up breakfast, dog food and a bottle of something celebratory too.</p></div>
+    <div class="block"><p class="block-kicker">Evening · choose one</p><h3>Birthday dinner 🥂</h3><p>All four options from our plan, ready for the group to choose. Confirm 30 December availability, the menu and <strong>both dogs</strong> before reserving.</p><div class="options">
+      <div class="option"><strong><a href="https://www.comi107.com/en" target="_blank" rel="noopener noreferrer">Comi 107</a></strong><span>Como · intimate, contemporary Italian · Michelin Guide selection.</span></div>
+      <div class="option"><strong><a href="https://www.kitchencomo.com/" target="_blank" rel="noopener noreferrer">Kitchen</a></strong><span>Como · creative Italian · Michelin-starred dining.</span></div>
+      <div class="option"><strong><a href="https://www.ristorantemateria.it/en/" target="_blank" rel="noopener noreferrer">Materia</a></strong><span>Cernobbio · creative tasting experience · Michelin-starred.</span></div>
+      <div class="option"><strong><a href="https://www.piazzettalakecomo.it/" target="_blank" rel="noopener noreferrer">La Piazzetta Lake Como</a></strong><span>Cernobbio · contemporary Italian; ask about its menu and dogs.</span></div>
+    </div><p class="note">None is booked yet. Ask about holiday hours, prices and the best way back to Moltrasio.</p></div>
+  </div></section>
+
+  <section class="day" id="dec31" aria-labelledby="title-dec31"><div class="day-heading"><p class="eyebrow">Thursday · 31 December</p><h2 id="title-dec31">Birthday &amp; New Year’s Eve 🎉</h2><p class="lede">A calm birthday by the lake, followed by a Russian-style celebration at home.</p><div class="tagline"><span class="pill">Birthday day</span><span class="pill amber">New Year’s Eve</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning &amp; afternoon</p><h3>Slow lake views</h3><p>Sleep in, have a birthday breakfast and take a gentle Moltrasio walk. For an optional lakeside lunch, ask <strong>La Baia di Moltrasio</strong> about holiday hours and the dogs.</p><div class="links"><a href="https://www.labaiadimoltrasio.com/" target="_blank" rel="noopener noreferrer">La Baia di Moltrasio</a><a href="https://www.google.com/maps/search/?api=1&query=Moltrasio+lakefront" target="_blank" rel="noopener noreferrer">Moltrasio lakefront</a></div></div>
+    <div class="block"><p class="block-kicker">Evening · at home</p><h3>Olivier, mimosa &amp; a toast 🥂</h3><p>Keep cooking minimal: combine supermarket ingredients, or pick up ready-made <em>insalata russa</em> and dress it up at home.</p><ul><li><strong>Olivier:</strong> potatoes, carrots, peas, eggs, pickles and mayonnaise; add your preferred protein.</li><li><strong>Mimosa:</strong> tinned tuna or salmon, eggs, potatoes, carrots and mayonnaise.</li><li><strong>Easy extras:</strong> cheese, olives, bread, smoked fish, mandarins and something sparkling.</li></ul><p class="note">Holiday hours can be short: ideally buy the ingredients on 30 December.</p></div>
+    <div class="block"><p class="block-kicker">For the dogs</p><h3>A cosy spot indoors 🐾</h3><p>Give the dogs a quiet place away from the windows if there are fireworks, and take their evening walk before the celebrations get loud.</p></div>
+  </div></section>
+
+  <section class="day" id="jan01" aria-labelledby="title-jan01"><div class="day-heading"><p class="eyebrow">Friday · 1 January</p><h2 id="title-jan01">A day in Lugano 🇨🇭</h2><p class="lede">A gentle start to the year: Swiss lake views, a leisurely lunch and one easy walk.</p><div class="tagline"><span class="pill">Switzerland</span><span class="pill blue">Slow day · dogs welcome</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Around 10:30 · travel</p><h3>Moltrasio → Como → Lugano</h3><p>Pre-book a taxi to <strong>Como San Giovanni</strong>, then take a direct TILO S10 or RE80 towards Lugano. The train generally takes around 35–45 minutes. Timetables and times on this page are a guide, not a booking.</p><div class="links"><a href="https://www.sbb.ch/en" target="_blank" rel="noopener noreferrer">Find trains</a><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Como taxi</a></div><p class="note">Book a dog-friendly taxi for both journeys; check New Year’s Day train and dog fares.</p></div>
+    <div class="block"><p class="block-kicker">Lunch · choose one</p><h3>A little New Year’s treat</h3><div class="options"><div class="option"><strong><a href="https://flamellugano.com/it/events" target="_blank" rel="noopener noreferrer">FLAMEL</a></strong><span>Special 1 January brunch. A listing showed CHF 80 per person; reconfirm price, time and both dogs.</span></div><div class="option"><strong><a href="https://www.luganoregion.com/en/restaurants/details/Ristorante-Luini6/154116.html" target="_blank" rel="noopener noreferrer">Luini6 Bistrot</a></strong><span>A more casual lakeside lunch. Confirm holiday opening and space for both dogs.</span></div></div><p class="note">For specialty coffee, <a href="https://www.local.ch/en/d/lugano/6900/restaurant/canvas-cafe-jvrAyTGCfDSl8gEGArkLeQ" target="_blank" rel="noopener noreferrer">Canvas Café</a> is a possible stop if open; check dogs and holiday hours.</p></div>
+    <div class="block"><p class="block-kicker">Afternoon · choose one</p><h3>Park or village?</h3><p><strong>Easy:</strong> Lugano’s lakefront and Parco Ciani, with plenty of time for breaks. Keep the dogs on their leads.</p><p><strong>More exploring:</strong> bus 490 to lakeside <strong>Gandria</strong>; stroll in the village or sample a short stretch of the Olive Grove Trail. The full trail is about 3.3 km one way and has some steps and climbing.</p><div class="links"><a href="https://www.lugano.ch/en/vivere-lugano/cultura-e-tempo-libero/parchi-aree-gioco/parco-ciani.html" target="_blank" rel="noopener noreferrer">Parco Ciani</a><a href="https://www.luganoregion.com/en/theme-trail/details/The-Olive-Grove-Trail/58645146.html" target="_blank" rel="noopener noreferrer">Olive Grove Trail</a></div><p class="note">Check the bus back before leaving, and finish the trail in daylight. Sunset is around 16:50.</p></div>
+    <div class="block"><p class="block-kicker">Late afternoon · back to Moltrasio</p><h3>Train, taxi, leftovers</h3><p>Return via Como San Giovanni and enjoy an easy dinner at home. Bring your passports and the dogs’ travel documents for the Swiss trip.</p></div>
+  </div></section>
+
+  <section class="day" id="jan02" aria-labelledby="title-jan02"><div class="day-heading"><p class="eyebrow">Saturday · 2 January</p><h2 id="title-jan02">One last lakeside day</h2><p class="lede">A slow morning, then an evening train to Milan.</p><div class="tagline"><span class="pill">Lake Como → Milan</span><span class="pill blue">Travel day</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning</p><h3>Breakfast with a view</h3><p>Enjoy the house, take a short walk in Moltrasio and finish packing at an easy pace. Leave the lake in the evening and continue to Milan.</p></div>
+    <div class="block"><p class="block-kicker">Afternoon &amp; evening</p><h3>Como → Milan 🚆</h3><p>Pre-book a dog-friendly local taxi to <strong>Como San Giovanni</strong>, then take a regional train toward Milan. Choose the arrival station for your Milan accommodation and check the final timetable.</p><div class="links"><a href="https://www.trenord.it/en/" target="_blank" rel="noopener noreferrer">Find a train</a><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Book a Como taxi</a></div><p class="note">Milan accommodation and check-in details are still to be confirmed.</p></div>
+    <div class="block"><p class="block-kicker">Evening</p><h3>Settle into Milan</h3><p>Check in, take the dogs for a short neighbourhood walk and find a relaxed dinner near your stay.</p></div>
+  </div></section>
+
+  <section class="day" id="jan03" aria-labelledby="title-jan03"><div class="day-heading"><p class="eyebrow">Sunday · 3 January</p><h2 id="title-jan03">Art, stories &amp; Milan</h2><p class="lede">Leonardo, a beautiful outdoor cemetery and time for a proper Milanese meal.</p><div class="tagline"><span class="pill blue">Milan</span><span class="pill amber">Tickets needed</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning · advance booking essential</p><h3>The Last Supper</h3><p>See Leonardo’s painting at <strong>Cenacolo Vinciano</strong>. Reserve timed tickets as soon as they are released; the visit inside is short.</p><p class="warning"><strong>Dog plan:</strong> ordinary pets cannot enter. Book two separate slots so two people can stay outside with the dogs while the others visit, then swap.</p><div class="links"><a href="https://cenacolovinciano.org/en/info/" target="_blank" rel="noopener noreferrer">Museum &amp; tickets</a><a href="https://cenacolovinciano.org/wp-content/uploads/2023/07/Museo-Cenacolo-Vinciano-Regolamento_24_05_23-1.pdf" target="_blank" rel="noopener noreferrer">Museum dog rules</a></div></div>
+    <div class="block"><p class="block-kicker">Lunch</p><h3>Ratanà</h3><p>Try Milanese and Lombard-inspired cooking in a relaxed setting. Ask about Sunday opening, a table for four and both dogs.</p><div class="links"><a href="https://www.ratana.it/" target="_blank" rel="noopener noreferrer">Ratanà</a></div></div>
+    <div class="block"><p class="block-kicker">Afternoon</p><h3>Cimitero Monumentale</h3><p>A peaceful outdoor walk among remarkable sculptures and architecture. Milan’s rules allow dogs on leads in its cemeteries; bring muzzles and be considerate of other visitors.</p><div class="links"><a href="https://monumentale.comune.milano.it/contatti/luogo-e-orari-di-apertura" target="_blank" rel="noopener noreferrer">Hours &amp; location</a><a href="https://en.servizicrm.comune.milano.it/centro-supporto/KA-03051/Ingresso-animali-nei-cimiteri" target="_blank" rel="noopener noreferrer">Dog rules</a></div></div>
+    <div class="block"><p class="block-kicker">Optional coffee</p><h3>Orsonero ☕</h3><p>Specialty coffee in the Porta Venezia area if it fits the day. Check holiday hours and dog policy first.</p><div class="links"><a href="https://orsonerocoffee.it/" target="_blank" rel="noopener noreferrer">Orsonero Coffee</a></div></div>
+  </div></section>
+
+  <section class="day" id="jan04" aria-labelledby="title-jan04"><div class="day-heading"><p class="eyebrow">Monday · 4 January</p><h2 id="title-jan04">Duomo &amp; Dune</h2><p class="lede">A coffee-led city morning, Milanese food and an evening at the movies.</p><div class="tagline"><span class="pill blue">Milan</span><span class="pill amber">Cinema times unconfirmed</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning</p><h3>Breakfast at Pavé ☕</h3><p>Start with coffee and pastries, then make your way toward the Duomo. Check its holiday hours and whether both dogs can join you indoors.</p><div class="links"><a href="https://www.google.com/maps/search/?api=1&query=Pav%C3%A9+Milano+pastry+coffee" target="_blank" rel="noopener noreferrer">Find Pavé</a></div></div>
+    <div class="block"><p class="block-kicker">Late morning</p><h3>Duomo di Milano</h3><p>Enjoy the square and cathedral exterior together. If you want to go inside, visit in turns: <strong>the cathedral complex does not admit ordinary pets</strong>.</p><div class="links"><a href="https://www.duomomilano.it/en/" target="_blank" rel="noopener noreferrer">Official Duomo site</a><a href="https://www.duomomilano.it/wp-content/uploads/2024/05/Norme-di-Comportamento-e-Regolamento-di-Accesso-al-Complesso-25-marzo-2024.pdf" target="_blank" rel="noopener noreferrer">Visitor rules</a></div></div>
+    <div class="block"><p class="block-kicker">Lunch or dinner</p><h3>Osteria del Treno</h3><p>A local-food option for dishes such as risotto and Lombard classics. Confirm 4 January opening and that both dogs can join you before booking.</p><div class="links"><a href="https://www.osteriadeltreno.it/en/5287-2/" target="_blank" rel="noopener noreferrer">Osteria del Treno</a></div></div>
+    <div class="block"><p class="block-kicker">3 or 4 January · subject to screenings</p><h3>Dune: Part Three in IMAX 🍿</h3><p>Look for an IMAX screening at <strong>UCI Pioltello</strong>, outside central Milan. Check the film, format, original-language availability and train or taxi route when schedules are published.</p><p class="warning"><strong>Dog plan:</strong> UCI does not admit ordinary pets. Arrange a trusted sitter for the dogs, or take turns attending separate screenings if available.</p><div class="links"><a href="https://www.ucicinemas.it/cinema/uci-cinemas-pioltello-milano" target="_blank" rel="noopener noreferrer">Check cinema</a><a href="https://shop.ucicinemas.it/pub/media/regolamento-UCI-23.pdf" target="_blank" rel="noopener noreferrer">Cinema dog rules</a></div></div>
+  </div></section>
+
+  <section class="day" id="jan05" aria-labelledby="title-jan05"><div class="day-heading"><p class="eyebrow">Tuesday · 5 January</p><h2 id="title-jan05">Arrivederci, Italia 👋</h2><p class="lede">One final Milan morning, then a comfortable journey to the airport.</p><div class="tagline"><span class="pill blue">Travel day</span><span class="pill">🐾 Travelling with dogs</span></div></div><div class="day-content">
+    <div class="block"><p class="block-kicker">Morning</p><h3>Last coffee &amp; an easy walk</h3><p>Have a slow breakfast near your accommodation, pack and give the dogs time for a proper walk before departure.</p></div>
+    <div class="block"><p class="block-kicker">Early afternoon · allow a buffer</p><h3>Malpensa Express 🚆</h3><p>Take the train from the Milan station most convenient to your stay to <strong>Malpensa Airport Terminal 1</strong>. Aim to reach the airport around 15:15, allowing extra time for luggage, check-in and the dogs. Verify the actual service and airport guidance closer to the day.</p><div class="links"><a href="https://www.malpensaexpress.it/en/" target="_blank" rel="noopener noreferrer">Malpensa Express</a></div></div>
+    <div class="block"><p class="block-kicker">17:45 · flight CY343</p><h3>Milan → Larnaca</h3><p>Departure from <strong>Malpensa T1 at 17:45</strong>; scheduled arrival in Larnaca at <strong>22:15</strong>.</p></div>
+  </div></section>
+  </main>
+  <footer class="site-footer"><p>Four friends, two dachshunds, one winter trip. 🐾</p><p>Please check holiday hours and transport updates before setting out.</p></footer>
+</div>
+<script>
+(() => {
+  'use strict';
+  const days = [...document.querySelectorAll('.day')];
+  const tabs = [...document.querySelectorAll('.date')];
+  const overview = document.getElementById('overview');
+  const bar = document.querySelector('.daybar');
+  const openAll = document.querySelector('[data-overview]');
+  if (!days.length || tabs.length !== days.length || !overview || !bar || !openAll) return;
+  let current = -1;
+  let touch = null;
+  const fromHash = () => days.findIndex(day => '#' + day.id === location.hash);
+  function open(index, { write = false, focus = false, scroll = false } = {}) {
+    if (index < -1 || index >= days.length) return;
+    current = index;
+    overview.hidden = index >= 0;
+    days.forEach((day, i) => { day.hidden = i !== index; });
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === Math.max(index, 0) ? 0 : -1;
+    });
+    if (index >= 0) {
+      const rail = bar.querySelector('.daybar-scroll');
+      if (rail) {
+        const a = tabs[index].getBoundingClientRect(), b = rail.getBoundingClientRect();
+        if (a.left < b.left) rail.scrollLeft -= b.left - a.left;
+        if (a.right > b.right) rail.scrollLeft += a.right - b.right;
+      }
+    }
+    const hash = index < 0 ? '#overview' : '#' + days[index].id;
+    if (write && hash !== location.hash) history.pushState(null, '', hash);
+    if (scroll) {
+      const y = bar.getBoundingClientRect().top + scrollY;
+      if (scrollY > y + 2 || bar.getBoundingClientRect().top <= 0) {
+        const heading = (index < 0 ? overview : days[index]);
+        scrollTo(0, Math.max(0, heading.getBoundingClientRect().top + scrollY - bar.offsetHeight - 12));
+      }
+    }
+    if (focus) {
+      const heading = (index < 0 ? overview : days[index]).querySelector('h2');
+      if (heading) { heading.tabIndex = -1; heading.focus({preventScroll:true}); }
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('role','tab');
+    tab.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); open(i, {write:true, scroll:true});
+    });
+    tab.addEventListener('keydown', event => {
+      const next = event.key === 'ArrowRight' ? (i + 1) % tabs.length :
+        event.key === 'ArrowLeft' ? (i - 1 + tabs.length) % tabs.length :
+        event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+      if (next === null) return;
+      event.preventDefault(); open(next, {write:true}); tabs[next].focus();
+    });
+  });
+  document.querySelectorAll('[data-open]').forEach((a, i) => {
+    a.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault(); open(i, {write:true, focus:true, scroll:true});
+    });
+  });
+  openAll.addEventListener('click', () => open(-1, {write:true, focus:true, scroll:true}));
+  days.forEach((day, i) => {
+    const nav = document.createElement('div'); nav.className = 'day-footer';
+    for (const [label, delta] of [['Previous day', -1], ['Next day', 1]]) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = label;
+      button.disabled = i + delta < 0 || i + delta >= days.length;
+      button.addEventListener('click', () => open(i + delta, {write:true, focus:true, scroll:true}));
+      nav.append(button);
+    }
+    day.append(nav);
+  });
+  const main = document.querySelector('main');
+  main.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1) return;
+    const p = event.touches[0]; touch = {x:p.clientX,y:p.clientY};
+  }, {passive:true});
+  main.addEventListener('touchcancel', () => { touch = null; }, {passive:true});
+  main.addEventListener('touchend', event => {
+    if (!touch || event.changedTouches.length !== 1) return;
+    const p = event.changedTouches[0], dx = p.clientX - touch.x, dy = p.clientY - touch.y; touch = null;
+    if (current < 0 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    open(current + (dx < 0 ? 1 : -1), {write:true, scroll:true});
+  }, {passive:true});
+  addEventListener('popstate', () => open(fromHash()));
+  addEventListener('hashchange', () => open(fromHash()));
+  open(fromHash());
+  document.documentElement.classList.add('js');
+})();
+</script>
+</body>
+</html>
