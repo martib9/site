@@ -1,0 +1,82 @@
+/* Style the document's scrollbar, not a second scroll container. */
+:global(html):root:has(.controls) {
+  scrollbar-width: auto;
+  scrollbar-color: #506d83 #eee2d0;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  :global(html):root:has(.controls) {
+    /* Author colors otherwise take priority over the detailed CSS in Chromium. */
+    scrollbar-color: auto;
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar {
+    width: 15px;
+    height: 15px;
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-track {
+    background: repeating-linear-gradient(180deg, #f3eadc 0 11px, #dfc5ae 11px 12px);
+    border-inline-start: 1px solid #d5bdab;
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-thumb {
+    border: 2px solid #eee2d0;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px #344c63;
+    background:
+      repeating-linear-gradient(128deg, transparent 0 3px, #f2e7d52b 3px 4px),
+      linear-gradient(90deg, #506d83 0 70%, #a96250 70% 100%);
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-thumb:hover {
+    background:
+      repeating-linear-gradient(128deg, transparent 0 3px, #f2e7d538 3px 4px),
+      linear-gradient(90deg, #344c63 0 70%, #a96250 70% 100%);
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-corner {
+    background-color: #eee2d0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :global(html):root:has(.controls),
+  .controls {
+    cursor: url('/wishlist-lera-nib.png') 3 2, auto;
+  }
+
+  .controls :is(a[href], button:not(:disabled), summary),
+  .chooserPointer {
+    cursor: url('/wishlist-lera-hand.png') 12 2, pointer;
+  }
+}
+
+@media (forced-colors: active) {
+  :global(html):root:has(.controls),
+  .controls {
+    cursor: auto;
+  }
+
+  .controls :is(a[href], button:not(:disabled), summary),
+  .chooserPointer {
+    cursor: pointer;
+  }
+
+  :global(html):root:has(.controls) {
+    scrollbar-color: auto;
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-track,
+  :global(html):root:has(.controls)::-webkit-scrollbar-corner {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  :global(html):root:has(.controls)::-webkit-scrollbar-thumb,
+  :global(html):root:has(.controls)::-webkit-scrollbar-thumb:hover {
+    background: CanvasText;
+    border-color: Canvas;
+    box-shadow: none;
+  }
+}

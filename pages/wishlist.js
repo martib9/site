@@ -1,6 +1,9 @@
 import Head from 'next/head';
 import { useEffect, useRef, useState } from 'react';
 import { wishlists } from '../data/wishlist';
+import WishlistLeraArtwork from '../components/WishlistLeraArtwork';
+import WishlistChooser from '../components/WishlistChooser';
+import leraControls from '../styles/LeraWishlistControls.module.css';
 
 const endpoint = '/api/wishlist/reservations';
 const owners = [['danya', 'Даня'], ['lera', 'Лера']];
@@ -120,8 +123,16 @@ function useRainbowTrail(canvasRef, enabled) {
   }, [canvasRef, enabled]);
 }
 
-export default function Wishlist() {
-  const [owner, setOwner] = useState('danya');
+export function getServerSideProps({ query }) {
+  const owner = typeof query.for === 'string' && owners.some(([id]) => id === query.for) ? query.for : null;
+  return { props: { owner } };
+}
+
+export default function Wishlist({ owner }) {
+  return owner ? <OwnerWishlist key={owner} owner={owner} /> : <WishlistChooser wallpaper={wallpaper} />;
+}
+
+function OwnerWishlist({ owner }) {
   const [onlyFree, setOnlyFree] = useState(false);
   const [booked, setBooked] = useState(null);
   const [pending, setPending] = useState(null);
@@ -146,22 +157,6 @@ export default function Wishlist() {
   const lera = owner === 'lera';
   const y2kEffects = effects && !lera;
   useRainbowTrail(trail, y2kEffects);
-
-  useEffect(() => {
-    const syncOwner = () => setOwner(new URLSearchParams(window.location.search).get('for') === 'lera' ? 'lera' : 'danya');
-    syncOwner();
-    window.addEventListener('popstate', syncOwner);
-    return () => window.removeEventListener('popstate', syncOwner);
-  }, []);
-
-  function switchOwner(id) {
-    setOwner(id);
-    setMessage('');
-    const url = new URL(window.location.href);
-    if (id === 'lera') url.searchParams.set('for', 'lera');
-    else url.searchParams.delete('for');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-  }
 
   useEffect(() => {
     if (!y2kEffects || manualHelp || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -380,7 +375,7 @@ export default function Wishlist() {
       </Head>
       <div className="backdrop" ref={backdrop} hidden={lera} aria-hidden="true" style={{ backgroundImage: wallpaper }} />
       <canvas className="rainbow-trail" ref={trail} hidden={lera} aria-hidden="true" />
-      <main className={lera ? "wish lera-wishlist" : "wish y2k-wishlist"} data-effects={effects ? 'on' : 'off'} lang="ru">
+      <main className={lera ? 'wish lera-wishlist ' + leraControls.controls : 'wish y2k-wishlist'} data-effects={effects ? 'on' : 'off'} lang="ru">
         <header className="mast">
           {lera ? <div className="lera-cover">
             <div className="lera-intro">
@@ -388,48 +383,7 @@ export default function Wishlist() {
               <h1>Вишлист<br /><em>Леры</em></h1>
               <p className="lera-deck">Идеи для подарков · {wishes.length}</p>
             </div>
-            <svg className="lera-plate" viewBox="0 0 360 294" aria-hidden="true" focusable="false">
-              <defs>
-                <pattern id="lera-print" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#222330" opacity=".23" /></pattern>
-                <pattern id="lera-tiles" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M.6.6h15.8v15.8H.6z" fill="#435e76" stroke="#a36554" strokeWidth="1.2"/><path d="M2 3h12M3 4v9" fill="none" stroke="#c6d6d3" opacity=".27" strokeWidth=".8"/></pattern>
-                <pattern id="lera-denim" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 4L4-1M2 5l3-3" stroke="#e1dfd7" strokeWidth=".55" opacity=".54"/></pattern>
-              </defs>
-              <path d="M249 34h94v111h-94z" fill="url(#lera-tiles)" transform="rotate(6 295 88)" opacity=".93"/>
-              <path d="M17 183h102v76H17z" fill="#43554a" transform="rotate(-8 70 217)"/>
-              <path d="M19 219h97m-94 24h94m-84-50v26m9-24v24m12-21v21m14-25v25m8 0 7-25m13 25v-24m8 2v22m-76 6v18m13-19v19m11-18 7 18m10-20v20m15-19v19m9 0 7-19" fill="none" stroke="#e1cf9e" strokeWidth="1.7" opacity=".72" transform="rotate(-8 70 217)"/>
-              <path d="M33 95h273M33 136h273M33 177h273M33 218h273" stroke="#695a50" opacity=".17" strokeDasharray="1 5" />
-              <g transform="translate(178 18) rotate(10 65 93)">
-                <path d="M3 5h128v174H3z" fill="#302b28" opacity=".12" />
-                <path d="M0 0h128v174H0z" fill="#552923"/>
-                <path d="M8 9h112v145H8z" fill="#ad5143" />
-                <path d="M8 9h112v145H8z" fill="url(#lera-print)" />
-                <path d="M99 23C108 49 90 72 62 70 84 61 85 43 79 29c7-5 14-7 20-6Z" fill="#f3deb3" />
-                <path d="M88 74l4 4 5-2-2 5 4 4-6-1-2 5-2-5-6-1 5-3zM28 34l2 5 5 1-4 3v5l-3-3-4 3 1-5-4-3 5-1z" fill="#f4d0a6"/>
-                <path d="M15 156q48-39 99-22" stroke="#f6ddb3" strokeWidth="1.5" fill="none" />
-              </g>
-              <g transform="translate(35 18) rotate(-13 89 109)">
-                <path d="M4 5h165v213H4z" fill="#392f26" opacity=".16" />
-                <path d="M0 0h165v213H0z" fill="#f9f0da" stroke="#9c8c76" />
-                <path d="M10 10h145v170H10z" fill="#d9cbbb" />
-                <path d="M10 10h145v170H10z" fill="url(#lera-print)" />
-                <path d="M57 47l-21 7-14 92 20 4 11-56-2 68 64 1-4-69 12 56 19-4-15-92-22-7-10-10H67z" fill="#37546f" stroke="#29384d" strokeWidth="2.2" strokeLinejoin="round" />
-                <path d="M57 47l-21 7-14 92 20 4 11-56-2 68 64 1-4-69 12 56 19-4-15-92-22-7-10-10H67z" fill="url(#lera-denim)" />
-                <path d="M65 40l15 23-10 15-13-31zm33 0L83 63l12 15 13-29z" fill="#7793a9" stroke="#d4c6a9" strokeWidth="1.3" strokeLinejoin="round" />
-                <path d="M82 64v96M82 74l-7 68m-22-27 21 3m16 0 22-4M52 157h63M26 137l18 3m76 0 20-4M58 90l15 1-1 15-14-1zm33 1 15-2 2 15-14 2z" stroke="#cfb997" strokeWidth="1.15" fill="none" />
-                <path d="M15 196h59m6 0h23m5 0h11m6 0h23" stroke="#6b5b51" opacity=".6" strokeWidth="1.3" />
-                <path d="M52 1l61 4-2 13-62-4z" fill="#e9b880" opacity=".64" />
-              </g>
-              <g transform="translate(149 164) rotate(7 84 55)">
-                <path d="M3 4h174v96H3z" fill="#443830" opacity=".14" />
-                <path d="M0 0h174v94H0z" fill="#fae8c9" stroke="#a78b72" />
-                <path d="M9 10h156v73H9z" fill="none" stroke="#9e5347" strokeDasharray="2 3" opacity=".7"/>
-                <path d="M23 77q4-6 8 0 4-6 8 0 4-6 8 0m76 0q4-6 8 0 4-6 8 0 4-6 8 0" fill="none" stroke="#647883" strokeWidth="1.1" opacity=".8"/>
-                <path d="M157 1h16v13l-8-4-8 4z" fill="#b9c15f"/>
-                <path d="M41 63c5-13 9-24 23-26l9-15 7 11 14-1 10-10 4 19c12 6 14 24 2 31-13 8-54 9-63-1m60 3c15 7 28-2 27-9-1-6-14-6-16 0M73 52l5-1m15-1 5 1m-13 6 4 2-1 4m-1 1-5 1m5-1 5 1M63 63l-11-3m12 7-13 1m52-5 13-4m-12 8 12 1" stroke="#67392f" strokeWidth="2.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-                <path d="M131 22v23m-11-12 23 0m-19-7 15 15m-15 0 15-15" stroke="#a24e3e" strokeWidth="1.15" strokeLinecap="round" />
-              </g>
-              <path d="M309 68l5 8 11 1-7 7 2 10-10-5-9 5 2-10-8-7 11-2zm-6 169-2 14-14 4 14 3 3 14 4-14 14-4-14-3z" fill="#a24d3d"/>
-            </svg>
+            <div className="lera-plate"><WishlistLeraArtwork /></div>
           </div> : <>
           <div className="window-title" aria-hidden="true">
             <span>♥ MARTIB.APP</span><span className="window-controls"><i>_</i><i>□</i><i>×</i></span>
@@ -446,12 +400,12 @@ export default function Wishlist() {
           </div>
           {tiltStatus && <p className="tiltStatus" role="status">{tiltStatus}</p>}
           </>}
-          <div className="view owners" role="group" aria-label="Чей вишлист">
+          <nav className="view owners" aria-label="Вишлисты">
+            <a className="wish-home" href="/wishlist">← К выбору</a>
             {owners.map(([id, name]) => (
-              <button key={id} type="button" aria-pressed={owner === id} aria-controls="wish-list"
-                onClick={() => switchOwner(id)}>{name}</button>
+              <a key={id} href={'/wishlist?for=' + id} aria-current={owner === id ? 'page' : undefined}>{name}</a>
             ))}
-          </div>
+          </nav>
           <div className="bar">
             <div className="view" role="group" aria-label="Какие подарки показать">
               <button type="button" aria-pressed={!onlyFree} onClick={() => setOnlyFree(false)}>Все</button>
@@ -546,7 +500,7 @@ export default function Wishlist() {
       <style jsx global>{`
         body:has(.y2k-wishlist){margin:0;background:#ff68b3;color-scheme:light}
         html:has(.y2k-wishlist){color-scheme:light}
-        html:has(.lera-wishlist){color-scheme:light;scrollbar-color:#68705a #efeadf}
+        html:has(.lera-wishlist){color-scheme:light}
         body:has(.lera-wishlist){margin:0;background:#f5f0e5;background-image:repeating-linear-gradient(110deg,transparent 0 5px,rgba(54,48,36,.025) 6px,transparent 7px)}
         @supports not selector(::-webkit-scrollbar) {
           html:has(.y2k-wishlist){scrollbar-color:#b44bf2 #ffbce8;scrollbar-width:auto}
@@ -617,9 +571,10 @@ export default function Wishlist() {
         .view{display:flex;gap:4px}
         .view button{min-height:44px;padding:2px 7px;font-size:11px}
         .owners{padding:8px 8px 0;gap:7px}
-        .owners button{flex:1;min-width:0;font-size:15px;letter-spacing:.03em}
-        .owners button[aria-pressed=true]{background:linear-gradient(180deg,#fbd7ff,#eaa5fa);color:#4b0962}
-        .owners button:focus-visible{outline:2px solid #5b1590;outline-offset:2px}
+        .owners a{display:grid;place-items:center;min-height:44px;flex:1;min-width:0;padding:4px 5px;text-align:center;text-decoration:none;background:var(--chrome);border:3px outset #d9d4e4;font-size:15px;font-weight:700;letter-spacing:.03em}
+        .owners a.wish-home{flex:0 1 36%;font-size:12px;letter-spacing:0}
+        .owners a[aria-current=page]{background:linear-gradient(180deg,#fbd7ff,#eaa5fa);color:#4b0962}
+        .owners a:focus-visible{outline:2px solid #5b1590;outline-offset:2px}
         .count{font-size:10px;font-weight:bold;text-align:right}
         .status:not(:empty),.empty{margin:7px 9px;color:#702751;font-size:11px}
         .retry{background:none;border:0;text-decoration:underline;padding:4px}
@@ -656,11 +611,12 @@ export default function Wishlist() {
         .lera-wishlist h1{white-space:normal;margin:0;padding:0;transform:none;text-transform:none;color:#f8ecd1;font:400 clamp(29px,8.5vw,68px)/.93 Georgia,serif;letter-spacing:-.05em;background:none;-webkit-text-fill-color:currentColor;-webkit-text-stroke:0;text-shadow:none;filter:none}
         .lera-wishlist h1 em{color:#e9b08d;font-weight:400}
         .lera-deck{margin:11px 0 0;color:#f6e8ca;font-size:clamp(10px,2.65vw,14px)}
-        .lera-plate{width:100%;height:auto;max-height:215px;justify-self:end}
+        .lera-plate{width:100%;max-height:215px;justify-self:end}
+        .lera-plate :global(svg){display:block;width:100%;height:auto;max-height:inherit}
         .lera-wishlist .owners{padding:9px 0 0;gap:6px}
-        .lera-wishlist .owners button,.lera-wishlist .bar .view button{border:1px solid var(--line);border-radius:0;background:#f8f3e7;color:var(--ink);box-shadow:none}
-        .lera-wishlist .owners button{font:600 16px/1.2 Georgia,serif}
-        .lera-wishlist .owners button[aria-pressed=true]{color:#fff8e8;background:var(--forest);border-color:var(--forest)}
+        .lera-wishlist .owners a,.lera-wishlist .bar .view button{border:1px solid var(--line);border-radius:0;background:#f8f3e7;color:var(--ink);box-shadow:none}
+        .lera-wishlist .owners a{font:600 16px/1.2 Georgia,serif}
+        .lera-wishlist .owners a[aria-current=page]{color:#fff8e8;background:var(--forest);border-color:var(--forest)}
         .lera-wishlist .bar{padding:7px 0;gap:8px}
         .lera-wishlist .bar .view button{padding:3px 8px;font-size:12px}
         .lera-wishlist .bar .view button[aria-pressed=true]{background:#e8e7d8;border-color:#a1a48f}
@@ -687,7 +643,6 @@ export default function Wishlist() {
         .lera-wishlist :is(.reserve,.release):not(:disabled):hover{background:var(--forest);color:#fff8e8}
         @media(max-width:360px){.lera-cover{padding:12px 8px}.lera-wishlist .priceNote{font-size:10px}.lera-wishlist .reserve,.lera-wishlist .release{padding-inline:6px}}
         @media(min-width:650px){.lera-wishlist{margin:30px auto 64px}.lera-wishlist .mast{padding-inline:22px}.lera-cover{margin-top:22px;padding:25px 28px}.lera-wishlist #wish-list{padding:0 22px 24px}.lera-wishlist ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:12px}.lera-wishlist .priceNote,.lera-wishlist .copy p{font-size:12px}}
-        html:has(.lera-wishlist){scrollbar-color:#746555 #f2eade}
         body:has(.lera-wishlist){background-color:#f0e9de;background-image:repeating-linear-gradient(90deg,transparent 0 6px,rgba(58,46,36,.024) 7px,transparent 8px)}
         .lera-wishlist{--ink:#302925;--paper:#fbf6ed;--forest:#263a51;--line:#d6c7b5;--rust:#8a3d32;border-radius:4px;box-shadow:0 12px 37px #40392812}
         .lera-wishlist .mast{padding-inline:clamp(10px,2.4vw,25px)}
@@ -701,8 +656,8 @@ export default function Wishlist() {
         .lera-wishlist .lera-cover{border-color:#bc9f86;box-shadow:inset 0 0 0 4px #f4e8d7}
         .lera-wishlist .lera-cover::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:repeating-linear-gradient(90deg,#2c493e 0 14px,#789083 15px 16px,#874b3d 16px 17px);opacity:.88}
         .lera-plate{position:relative;max-height:254px}
-        .lera-wishlist .owners button,.lera-wishlist .bar .view button{border-radius:3px;background:#fcf7ed}
-        .lera-wishlist .owners button[aria-pressed=true]{background:#2c493e;border-color:#2c493e}
+        .lera-wishlist .owners a,.lera-wishlist .bar .view button{border-radius:3px;background:#fcf7ed}
+        .lera-wishlist .owners a[aria-current=page]{background:#2c493e;border-color:#2c493e}
         .lera-wishlist .bar .view button[aria-pressed=true]{background:#e8eaf0;border-color:#aaaab1}
         .lera-jumps{display:flex;flex-wrap:wrap;gap:5px 13px;padding:6px 12px 0}
         .lera-jumps a{display:inline-flex;align-items:center;min-height:36px;color:#664b41;font-size:12px;text-underline-offset:3px;text-decoration-color:#c09f8c}
@@ -717,7 +672,7 @@ export default function Wishlist() {
         @media(min-width:650px){.lera-cover{min-height:267px}.lera-jumps{padding-inline:25px}.lera-wishlist .item,.lera-wishlist .item:nth-child(even){padding:14px}.lera-wishlist section{margin-top:22px}}
         .lera-wishlist h1{font:650 clamp(27px,6.6vw,56px)/1.01 system-ui,sans-serif;letter-spacing:-.055em}
         .lera-wishlist h1 em{font-style:normal;font-weight:650}
-        .lera-wishlist .owners button{font:600 14px/1.2 system-ui,sans-serif}
+        .lera-wishlist .owners a{font:600 14px/1.2 system-ui,sans-serif}
         .lera-wishlist h2{font:650 17px/1.25 system-ui,sans-serif;letter-spacing:0}
         .lera-wishlist .item h3{font:600 14px/1.36 system-ui,sans-serif}
         .lera-wishlist ul{display:block}
