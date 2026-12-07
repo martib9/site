@@ -433,6 +433,7 @@ function OwnerWishlist({ owner }) {
           return (
             <section key={category} aria-labelledby={'wish-category-' + index}>
               <h2 id={'wish-category-' + index}>{lera && <span className="lera-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>}{category}</h2>
+              {lera && category === 'Книги' && <p className="lera-book-note">На момент проверки не было в наличии четырёх книг: Тэффи, «Моя кухня. Моё меню», «История водки» и «Прозёванный гений». Возможность заказа можно уточнить в магазинах по ссылкам.</p>}
               <ul>
                 {group.map((wish) => {
                   const state = booked?.[wish.id];
@@ -628,6 +629,7 @@ function OwnerWishlist({ owner }) {
         .lera-wishlist h2{display:flex;align-items:center;gap:9px;margin:0 0 7px;padding:0 0 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--forest);text-transform:none;letter-spacing:-.02em;font:400 23px/1.15 Georgia,serif}
         .lera-wishlist h2::before{content:none}
         .lera-index{color:var(--rust);font:600 10px/1 system-ui,sans-serif;letter-spacing:.05em}
+        .lera-book-note{margin:8px 0 11px;padding:8px 10px;border-left:3px solid #a46855;background:#f2e7db;color:#493b34;font-size:12px;line-height:1.45}
         .lera-wishlist ul{display:grid;gap:7px}
         .lera-wishlist .item,.lera-wishlist .item:nth-child(even){display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:8px;padding:10px 10px 7px;border:1px solid var(--line);background:#fffaf0;min-width:0}
         .lera-wishlist .item[data-state=taken]{background:#eeebe0}
