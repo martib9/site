@@ -386,13 +386,17 @@ export default function Wishlist() {
             <div className="lera-intro">
               <p className="lera-kicker">ЛИЧНАЯ ПОДБОРКА <span>02</span></p>
               <h1>Вишлист<br /><em>Леры</em></h1>
-              <p className="lera-deck">{wishes.length} идей для подарков</p>
+              <p className="lera-deck">Идеи для подарков · {wishes.length}</p>
             </div>
             <svg className="lera-plate" viewBox="0 0 360 294" aria-hidden="true" focusable="false">
               <defs>
                 <pattern id="lera-print" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".7" fill="#222330" opacity=".23" /></pattern>
+                <pattern id="lera-tiles" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M.6.6h15.8v15.8H.6z" fill="#435e76" stroke="#a36554" strokeWidth="1.2"/><path d="M2 3h12M3 4v9" fill="none" stroke="#c6d6d3" opacity=".27" strokeWidth=".8"/></pattern>
                 <pattern id="lera-denim" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M-1 4L4-1M2 5l3-3" stroke="#e1dfd7" strokeWidth=".55" opacity=".54"/></pattern>
               </defs>
+              <path d="M249 34h94v111h-94z" fill="url(#lera-tiles)" transform="rotate(6 295 88)" opacity=".93"/>
+              <path d="M17 183h102v76H17z" fill="#43554a" transform="rotate(-8 70 217)"/>
+              <path d="M19 219h97m-94 24h94m-84-50v26m9-24v24m12-21v21m14-25v25m8 0 7-25m13 25v-24m8 2v22m-76 6v18m13-19v19m11-18 7 18m10-20v20m15-19v19m9 0 7-19" fill="none" stroke="#e1cf9e" strokeWidth="1.7" opacity=".72" transform="rotate(-8 70 217)"/>
               <path d="M33 95h273M33 136h273M33 177h273M33 218h273" stroke="#695a50" opacity=".17" strokeDasharray="1 5" />
               <g transform="translate(178 18) rotate(10 65 93)">
                 <path d="M3 5h128v174H3z" fill="#302b28" opacity=".12" />
@@ -419,6 +423,8 @@ export default function Wishlist() {
                 <path d="M3 4h174v96H3z" fill="#443830" opacity=".14" />
                 <path d="M0 0h174v94H0z" fill="#fae8c9" stroke="#a78b72" />
                 <path d="M9 10h156v73H9z" fill="none" stroke="#9e5347" strokeDasharray="2 3" opacity=".7"/>
+                <path d="M23 77q4-6 8 0 4-6 8 0 4-6 8 0m76 0q4-6 8 0 4-6 8 0 4-6 8 0" fill="none" stroke="#647883" strokeWidth="1.1" opacity=".8"/>
+                <path d="M157 1h16v13l-8-4-8 4z" fill="#b9c15f"/>
                 <path d="M41 63c5-13 9-24 23-26l9-15 7 11 14-1 10-10 4 19c12 6 14 24 2 31-13 8-54 9-63-1m60 3c15 7 28-2 27-9-1-6-14-6-16 0M73 52l5-1m15-1 5 1m-13 6 4 2-1 4m-1 1-5 1m5-1 5 1M63 63l-11-3m12 7-13 1m52-5 13-4m-12 8 12 1" stroke="#67392f" strokeWidth="2.25" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
                 <path d="M131 22v23m-11-12 23 0m-19-7 15 15m-15 0 15-15" stroke="#a24e3e" strokeWidth="1.15" strokeLinecap="round" />
               </g>
@@ -683,9 +689,11 @@ export default function Wishlist() {
         .lera-wishlist h1{color:#272925;font-size:clamp(30px,8.35vw,76px);letter-spacing:-.075em}
         .lera-wishlist h1 em{color:var(--rust)}
         .lera-deck{color:#5e4d44}
+        .lera-wishlist .lera-cover{border-color:#bc9f86;box-shadow:inset 0 0 0 4px #f4e8d7}
+        .lera-wishlist .lera-cover::after{content:"";position:absolute;inset:auto 0 0;height:4px;background:repeating-linear-gradient(90deg,#2c493e 0 14px,#789083 15px 16px,#874b3d 16px 17px);opacity:.88}
         .lera-plate{position:relative;max-height:254px}
         .lera-wishlist .owners button,.lera-wishlist .bar .view button{border-radius:3px;background:#fcf7ed}
-        .lera-wishlist .owners button[aria-pressed=true]{background:var(--forest);border-color:var(--forest)}
+        .lera-wishlist .owners button[aria-pressed=true]{background:#2c493e;border-color:#2c493e}
         .lera-wishlist .bar .view button[aria-pressed=true]{background:#e8eaf0;border-color:#aaaab1}
         .lera-jumps{display:flex;flex-wrap:wrap;gap:5px 13px;padding:6px 12px 0}
         .lera-jumps a{display:inline-flex;align-items:center;min-height:36px;color:#664b41;font-size:12px;text-underline-offset:3px;text-decoration-color:#c09f8c}
