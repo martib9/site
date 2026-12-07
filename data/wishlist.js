@@ -360,6 +360,14 @@ export const leraWishes = [
     "shop": "lululemon",
     "detail": "Нужный цвет уже выбран по ссылке.",
     "price": "€88"
+  },
+  {
+    "id": "lera-uholmov-longsleeve",
+    "title": "Лонгслив «У Холмов»",
+    "category": "Одежда",
+    "shop": "У Холмов",
+    "url": "https://uholmov.ru/tproduct/295575046752-longsliv",
+    "price": "3 500 ₽"
   }
 ];
 
