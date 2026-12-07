@@ -311,7 +311,7 @@ export const leraWishes = [
     "category": "LEGO",
     "url": "https://www.lego.com/en-gr/product/enchanted-flying-ford-anglia-76470",
     "shop": "LEGO Greece",
-    "price": "€84,99",
+    "price": "€59,49",
     "priceNote": "LEGO Greece"
   },
   {
