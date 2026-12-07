@@ -82,7 +82,11 @@ button { font: inherit }
 .js [data-overview] { display: inline-block }
 .js [hidden] { display: none !important }
 html:not(.js) .day { margin-top: 2rem }
-@media (min-width: 42rem) { .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.stay-overview { margin-top: 1.55rem }
+.stay-overview > h3 { font-size: 1.25rem; margin: 0 0 .55rem }
+.stay-grid { display: grid; gap: .7rem }
+.stay-card address { font-style: normal; color: var(--ink); overflow-wrap: anywhere }
+@media (min-width: 42rem) { .overview-grid, .stay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 24rem) { .shell { padding-inline: .75rem } .date { flex-basis: 2.35rem } }
 </style>
 </head>
@@ -104,7 +108,8 @@ html:not(.js) .day { margin-top: 2rem }
     <a class="overview-card" href="#jan03" data-open><p class="day-label">SUN 03 JAN</p><h3>Art, stories &amp; Milan</h3><p class="sub">The Last Supper and the Monumental Cemetery</p><span class="view">See the day</span></a>
     <a class="overview-card" href="#jan04" data-open><p class="day-label">MON 04 JAN</p><h3>Duomo &amp; Dune</h3><p class="sub">Coffee, local food and an IMAX night</p><span class="view">See the day</span></a>
     <a class="overview-card" href="#jan05" data-open><p class="day-label">TUE 05 JAN</p><h3>Arrivederci, Italia</h3><p class="sub">One last coffee, then Malpensa</p><span class="view">Flight details</span></a>
-  </div></section>
+  </div>
+  <div class="stay-overview" aria-labelledby="stay-title"><h3 id="stay-title">Where we’re staying</h3><div class="stay-grid"><div class="block stay-card"><p class="block-kicker">29 December 2026 – 3 January 2027</p><h3>Lake Como · Moltrasio</h3><address>Via al Noce, 24<br>Moltrasio, Lombardia 22010</address><div class="links"><a href="https://www.airbnb.com/rooms/1200621936668801244" target="_blank" rel="noopener noreferrer">Airbnb listing</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Via%20al%20Noce%2C%2024%2C%20Moltrasio%2C%20Lombardia%2022010%2C%20Italy" target="_blank" rel="noopener noreferrer">Open in Maps</a></div><p class="note">The group moves to Milan on 2 January.</p></div><div class="block stay-card"><p class="block-kicker">2–5 January 2027</p><h3>Milan</h3><address>Via Giovanni Battista Bertini, 7/a<br>Milan, Lombardy 20154</address><div class="links"><a href="https://www.airbnb.com/rooms/1720306974920090991" target="_blank" rel="noopener noreferrer">Airbnb listing</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Via%20Giovanni%20Battista%20Bertini%2C%207%2Fa%2C%20Milan%2C%20Lombardy%2020154%2C%20Italy" target="_blank" rel="noopener noreferrer">Open in Maps</a></div></div></div></div></section>
 
   <section class="day" id="dec29" aria-labelledby="title-dec29"><div class="day-heading"><p class="eyebrow">Tuesday · 29 December</p><h2 id="title-dec29">Arrival in Como</h2><p class="lede">An easy landing day: train through Switzerland, a short taxi and a quiet evening at the house.</p><div class="tagline"><span class="pill blue">Travel day</span><span class="pill">🐾 Travelling with dogs</span></div></div><div class="day-content">
     <div class="block"><p class="block-kicker">16:45 · Malpensa T1</p><h3>Land, then head for the lake</h3><p>Flight <strong>CY342</strong> arrives from Larnaca at 16:45. Leave time for arrival formalities and the dogs before heading to the airport train station.</p><div class="links"><a href="https://www.milanomalpensa-airport.com/en/from-to/by-train" target="_blank" rel="noopener noreferrer">Malpensa trains</a></div></div>
@@ -121,6 +126,7 @@ html:not(.js) .day { margin-top: 2rem }
     </div>
     <div class="block"><p class="block-kicker">After 19:50 · Como S. Giovanni</p><h3>Taxi to Moltrasio</h3><p>Arrange a car with room for four adults, two dogs and luggage; confirm the fare before booking.</p><div class="links"><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Como taxi</a></div></div>
     <div class="block"><p class="block-kicker">Evening</p><h3>Settle in ✨</h3><p>Check in, take a short gentle walk with the dogs, and have an easy dinner. Save the exploring for tomorrow.</p></div>
+    <div class="block stay-card"><p class="block-kicker">29 December 2026 – 3 January 2027</p><h3>Lake Como · Moltrasio</h3><address>Via al Noce, 24<br>Moltrasio, Lombardia 22010</address><div class="links"><a href="https://www.airbnb.com/rooms/1200621936668801244" target="_blank" rel="noopener noreferrer">Airbnb listing</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Via%20al%20Noce%2C%2024%2C%20Moltrasio%2C%20Lombardia%2022010%2C%20Italy" target="_blank" rel="noopener noreferrer">Open in Maps</a></div><p class="note">The group moves to Milan on 2 January.</p></div>
   </div></section>
 
   <section class="day" id="dec30" aria-labelledby="title-dec30"><div class="day-heading"><p class="eyebrow">Wednesday · 30 December</p><h2 id="title-dec30">Birthday in Como 🎂</h2><p class="lede">A slow day in Como with good coffee, the lake and a special Italian dinner.</p><div class="tagline"><span class="pill">Birthday day</span><span class="pill blue">Como</span></div></div><div class="day-content">
@@ -149,7 +155,8 @@ html:not(.js) .day { margin-top: 2rem }
 
   <section class="day" id="jan02" aria-labelledby="title-jan02"><div class="day-heading"><p class="eyebrow">Saturday · 2 January</p><h2 id="title-jan02">One last lakeside day</h2><p class="lede">A slow morning, then an evening train to Milan.</p><div class="tagline"><span class="pill">Lake Como → Milan</span><span class="pill blue">Travel day</span></div></div><div class="day-content">
     <div class="block"><p class="block-kicker">Morning</p><h3>Breakfast with a view</h3><p>Enjoy the house, take a short walk in Moltrasio and finish packing at an easy pace. Leave the lake in the evening and continue to Milan.</p></div>
-    <div class="block"><p class="block-kicker">Afternoon &amp; evening</p><h3>Como → Milan 🚆</h3><p>Pre-book a dog-friendly local taxi to <strong>Como San Giovanni</strong>, then take a regional train toward Milan. Choose the arrival station for your Milan accommodation and check the final timetable.</p><div class="links"><a href="https://www.trenord.it/en/" target="_blank" rel="noopener noreferrer">Find a train</a><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Book a Como taxi</a></div><p class="note">Milan accommodation and check-in details are still to be confirmed.</p></div>
+    <div class="block"><p class="block-kicker">Afternoon &amp; evening</p><h3>Como → Milan 🚆</h3><p>Pre-book a dog-friendly local taxi to <strong>Como San Giovanni</strong>, then take a regional train toward Milan. Choose the arrival station for your Milan accommodation and check the final timetable.</p><div class="links"><a href="https://www.trenord.it/en/" target="_blank" rel="noopener noreferrer">Find a train</a><a href="https://radiotaxicomo.com/prenotazione-taxi-como-domande-frequenti/" target="_blank" rel="noopener noreferrer">Book a Como taxi</a></div></div>
+    <div class="block stay-card"><p class="block-kicker">2–5 January 2027</p><h3>Milan</h3><address>Via Giovanni Battista Bertini, 7/a<br>Milan, Lombardy 20154</address><div class="links"><a href="https://www.airbnb.com/rooms/1720306974920090991" target="_blank" rel="noopener noreferrer">Airbnb listing</a><a href="https://www.google.com/maps/search/?api=1&amp;query=Via%20Giovanni%20Battista%20Bertini%2C%207%2Fa%2C%20Milan%2C%20Lombardy%2020154%2C%20Italy" target="_blank" rel="noopener noreferrer">Open in Maps</a></div></div>
     <div class="block"><p class="block-kicker">Evening</p><h3>Settle into Milan</h3><p>Check in, take the dogs for a short neighbourhood walk and find a relaxed dinner near your stay.</p></div>
   </div></section>
 
