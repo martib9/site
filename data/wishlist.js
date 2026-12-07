@@ -99,6 +99,27 @@ export const wishes = [
 
 export const leraWishes = [
   {
+    "id": "lera-scalp-brush-world-premium-gold",
+    "title": "S・HEART・S Scalp Brush World Premium Gold",
+    "category": "Красота и уход",
+    "shop": "BFJ · Кипр",
+    "detail": "Любая из этих двух расчёсок — моя большая мечта!  Long или Short. Две не нужны, хочу только одну.",
+    "variants": [
+      {
+        "title": "S・HEART・S Scalp Brush World Premium Long Gold",
+        "label": "Long Gold",
+        "price": "€130",
+        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-long-gold"
+      },
+      {
+        "title": "S・HEART・S Scalp Brush World Premium Short Gold",
+        "label": "Short Gold",
+        "price": "€120",
+        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-short-gold"
+      }
+    ]
+  },
+  {
     "id": "lera-rco-dallas",
     "title": "R+Co Dallas Thickening Spray 8.5 fl. oz.",
     "category": "Красота и уход",
@@ -195,7 +216,7 @@ export const leraWishes = [
     "category": "Кофе",
     "url": "https://aeropress.com/products/aeropress-clear?variant=48495683207411",
     "shop": "AeroPress",
-    "detail": "про Аэропресс и все что к нему надо и не надо знает Андрей Данилов, можно с ним проконсультироваться! (потому что я не спец)",
+    "detail": "Нужный цвет уже выбран по ссылке. про Аэропресс и все что к нему надо и не надо знает Андрей Данилов, можно с ним проконсультироваться! (потому что я не спец)",
     "price": "€69",
     "priceNote": "Skroutz Cyprus · Purple",
     "priceHref": "https://www.skroutz.cy/s/59161825/Clear-85276082417-Kafetiera-Gallikou-CHeiros-Mov-200ml.html"
@@ -312,29 +333,9 @@ export const leraWishes = [
     "url": "https://www.eu.lululemon.com/en-lu/p/the-mat-3mm-made-with-fsc™-certified-rubber/prod3470166.html?dwvar_prod3470166_color=082051",
     "category": "Спорт",
     "shop": "lululemon",
+    "detail": "Нужный цвет уже выбран по ссылке.",
     "price": "€88",
     "priceNote": "lululemon EU · цена модели, наличие цвета уточнить"
-  },
-  {
-    "id": "lera-scalp-brush-world-premium-gold",
-    "title": "S・HEART・S Scalp Brush World Premium Gold",
-    "category": "Красота и уход",
-    "shop": "BFJ · Кипр",
-    "detail": "Любая из этих двух расчёсок — моя большая мечта! Можно подарить любую: Long или Short. Две не нужны, хочу только одну.",
-    "variants": [
-      {
-        "title": "S・HEART・S Scalp Brush World Premium Long Gold",
-        "label": "Long Gold",
-        "price": "€130",
-        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-long-gold"
-      },
-      {
-        "title": "S・HEART・S Scalp Brush World Premium Short Gold",
-        "label": "Short Gold",
-        "price": "€120",
-        "url": "https://bfj.cy/products/s-heart-s-scalp-brush-world-premium-short-gold"
-      }
-    ]
   }
 ];
 
