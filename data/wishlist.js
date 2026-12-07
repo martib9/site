@@ -106,29 +106,29 @@ export const wishes = [
   },
   {
     "id": "camera-grip-b0djnxz97t",
-    "title": "Рукоятка для Leica D-Lux 8",
-    "detail": "Модель Amazon.es: B0DJNXZ97T.",
+    "title": "JJC Metal Grip для Leica D-Lux 8",
+    "detail": "Рукоятка с быстросъёмным креплением Arca-Swiss.",
     "category": "Фотоаксессуары",
     "shop": "Amazon.es",
-    "url": "https://www.amazon.es/-/en/Release-Enhancing-Feeling-Youtuber-Recording/dp/B0DJNXZ97T"
+    "url": "https://www.amazon.es/-/en/Release-Enhancing-Feeling-Youtuber-Recording/dp/B0DJNXZ97T",
+    "price": "€52,99"
   },
   {
     "id": "camera-grip-b0dh1rbwlk",
-    "title": "Металлическая рукоятка для камеры",
-    "detail": "Нескользящий хват, модель Amazon.es: B0DH1RBWLK.",
+    "title": "JJC Metal Thumb Up Grip для Leica D-Lux 8",
+    "detail": "Металлический упор под большой палец с нескользящей накладкой.",
     "category": "Фотоаксессуары",
     "shop": "Amazon.es",
-    "url": "https://www.amazon.es/-/en/Metal-Camera-Non-Slip-Better-Balance/dp/B0DH1RBWLK?th=1"
+    "url": "https://www.amazon.es/-/en/Metal-Camera-Non-Slip-Better-Balance/dp/B0DH1RBWLK?th=1",
+    "price": "€42,99"
   },
   {
-    "id": "rock-n-roll-soft-release-red",
-    "title": "Rock n Roll The Original Soft Release Button",
-    "detail": "Красная накладка на кнопку спуска с резьбой.",
+    "id": "amazon-soft-shutter-release-red-2-pack",
+    "title": "Soft Shutter Release Button — красные, 2 шт.",
+    "detail": "Красные накладки на кнопку спуска с резьбой.",
     "category": "Фотоаксессуары",
-    "shop": "Rock n Roll",
-    "url": "https://rocknrollstraps.com/shop/soft-release-buttons/soft-release-button-red/",
-    "price": "€45",
-    "priceNote": "Сейчас нет в наличии · НДС при оформлении"
+    "shop": "Amazon.com",
+    "url": "https://www.amazon.com/dp/B08372N6NV?th=1"
   },
   {
     "id": "leica-dlux8-halfcase-cognac",
@@ -138,7 +138,6 @@ export const wishes = [
     "shop": "Leica",
     "url": "https://leica-camera.com/en-int/photography/accessories/cases/halfcase-d-lux-8-leather-cognac",
     "price": "€155",
-    "priceNote": "Официальный магазин Leica · Германия",
     "priceHref": "https://leica-camera.com/de-DE/fotografie/accessoires/huellen/protektor-d-lux-8-leder-cognac/jetzt-kaufen"
   }
 ];
