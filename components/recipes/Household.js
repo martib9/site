@@ -2,15 +2,14 @@ import RecipeBoot, { useRecipeBoot } from './RecipeBoot';
 import PwaControls from './PwaControls';
 import { RECIPE_TABS, tabDestination } from '../../lib/recipes/navigation.mjs';
 import GlassSelect from './GlassSelect';
-import { useLiquidGlass } from './useLiquidGlass';
-import GlassSurface from './GlassSurface';
+import GlassSurface, { MealPane, RecipeGlass, RecipeIcon } from './GlassSurface';
 import ThemeToggle from './ThemeToggle';
 import { WeekActions, Staples } from './ExperienceControls';
 import { portions, scaledIngredients, recipePath, recipeStatus } from '../../lib/recipes/experience.mjs';
 import Head from "next/head";
 import TelegramCompanion from "./TelegramCompanion";
 import Link from "next/link";
-import { Children, useRef, useState, useEffect } from "react";
+import { Children, useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { groceryTerm, alphamegaSearchUrl } from "../../lib/recipes/grocery-search.mjs";
 import { MEALS, basketItems, tags, webUrl, isNewRecipe } from "../../lib/recipes/model.mjs";
@@ -27,14 +26,12 @@ const amount = (i) =>
   `${i.quantity || ""} ${i.unit || ""} ${i.name}${i.uncertain ? " · amount needs checking" : ""}`.trim();
 
 export function Shell({ children, page, store }) {
-  const glassRoot = useRef(null);
   const navigation = useRouter();
-  useLiquidGlass(glassRoot, `${page}-${Boolean(store.state)}`);
   const items = Children.toArray(children);
   const filters = items.find(child => child.props?.className === 'recipe-filters');
   const content = items.filter(child => child !== filters);
   return (
-    <div ref={glassRoot} className={`recipes-app recipes-glass-layout ${filters ? "has-recipe-search" : ""} ${page === "week" ? "recipes-week" : ""}`}>
+    <div className={`recipes-app recipes-glass-layout ${filters ? "has-recipe-search" : ""} ${page === "week" ? "recipes-week" : ""}`}>
       <Head>
         <title>{`${({week:'This week',box:'All recipes',basket:'Basket',recipe:'Recipe',add:'Add recipe'})[page]||'Recipes'} · Recipes`}</title>
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -47,19 +44,19 @@ export function Shell({ children, page, store }) {
       <div className="recipe-glass-backdrop" aria-hidden="true" />
       <GlassSurface as="header" className="recipes-header">
         <Link href="/recipes" className="recipes-brand">
-          Recipes
+          <RecipeIcon name="brand" /> Recipe Box
         </Link>
         <div className="recipes-actions">
           <details className="recipes-settings">
-            <summary aria-label="Appearance and account settings">Settings</summary>
+            <summary aria-label="Appearance and account settings"><RecipeIcon name="settings" /></summary>
             <div className="recipes-settings-panel">
               <span className="muted">Appearance</span>
               <PwaControls /><ThemeToggle />
               <button className="quiet" onClick={store.logout}>Sign out</button>
             </div>
           </details>
-          <Link className="primary" href="/recipes/add">
-            Add recipe
+          <Link data-glass-host="" className="primary" href="/recipes/add">
+            <RecipeGlass action /><span aria-hidden="true">＋</span> Add recipe
           </Link>
         </div>
       </GlassSurface>
@@ -116,6 +113,17 @@ export function Shell({ children, page, store }) {
         )}
       </main>
       <GlassSurface as="nav" className="recipes-nav" aria-label="Recipe navigation">
+        <div className="recipe-tabs" role="tablist" aria-label="Recipe views" data-glass-host=""
+          onKeyDown={event => {
+            const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
+            const index = tabs.indexOf(event.target);
+            const next = { ArrowRight: (index + 1) % 3, ArrowLeft: (index + 2) % 3, Home: 0, End: 2 }[event.key];
+            if (next === undefined || index < 0) return;
+            event.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+          }}>
+        <RecipeGlass lens={page} />
         {[
           ["week", "/recipes", "This week"],
           ["box", "/recipes/box", "Recipes"],
@@ -130,11 +138,15 @@ export function Shell({ children, page, store }) {
               const target = tabDestination(navigation, id);
               navigation.push(target.url, target.as, { shallow: true, scroll: false });
             }}
+            role="tab" aria-selected={page === id}
+            tabIndex={page === id || (id === "box" && !["week","basket"].includes(page)) ? 0 : -1}
             aria-current={page === id ? "page" : undefined}
           >
-            {label}
+            {page === id && <span data-glass-highlight="" />}
+            <span className="tab-label"><RecipeIcon name={id} />{label}</span>
           </Link>
         ))}
+        </div>
       </GlassSurface>
     </div>
   );
@@ -427,9 +439,9 @@ export default function Household({ page }) {
             ? state.recipes.filter((r) => state.week[r.id]?.mealType === m)
             : filtered.filter((r) => r.mealType === m);
         return (
-          <section key={m} className="meal-section">
+          <MealPane key={m} weekly={page === "week"}>
             <h2>
-              {title(m)} <span>{list.length}</span>
+              <RecipeIcon name={m} />{title(m)} <span>{list.length} {list.length === 1 ? "recipe" : "recipes"}</span>
             </h2>
             {list.length ? (
               list.map((r) => (
@@ -452,7 +464,7 @@ export default function Household({ page }) {
                 )}
               </p>
             )}
-          </section>
+          </MealPane>
         );
       })}
       </div>
