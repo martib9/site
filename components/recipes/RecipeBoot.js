@@ -1,3 +1,4 @@
+import { Button } from './RecipeControls';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 let warming;
@@ -24,7 +25,7 @@ export default function RecipeBoot({ error, retry }) {
       <h1>{error ? 'Your kitchen is taking a moment' : 'Getting your kitchen ready'}</h1>
       <p>{error || 'Preparing your recipes, week and basket…'}</p>
       {!error && <div className="recipe-boot-track" aria-hidden="true"><span /></div>}
-      {error && <button type="button" onClick={retry}>Try again</button>}
+      {error && <Button type="button" onClick={retry}>Try again</Button>}
     </div>
   </div>;
 }

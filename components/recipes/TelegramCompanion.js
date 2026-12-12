@@ -1,3 +1,4 @@
+import { Button } from './RecipeControls';
 import { useState } from 'react';
 export default function TelegramCompanion() {
   const [data,setData]=useState(null),[error,setError]=useState(''),[link,setLink]=useState(''),[busy,setBusy]=useState(false);
@@ -15,8 +16,8 @@ export default function TelegramCompanion() {
     <summary>Telegram companion</summary>
     <p><a href="https://t.me/lxdmeal_bot" target="_blank" rel="noreferrer">Open @lxdmeal_bot</a></p>
     <p>Send a recipe link to the bot to save it here and import its ingredients. Only your two household accounts can use this bot. Open @lxdmeal_bot and tap Start.</p>
-    {data?.users.map(u=><p key={u.id}>{u.name} · connected <button disabled={busy} onClick={()=>request({action:'disconnect',id:u.id})}>Disconnect</button></p>)}
-    {data && <button disabled={busy || data.users.length>=2} onClick={()=>request({action:'pair'})}>{busy?'Connecting…':'Connect a Telegram account'}</button>}
+    {data?.users.map(u=><p key={u.id}>{u.name} · connected <Button disabled={busy} onClick={()=>request({action:'disconnect',id:u.id})}>Disconnect</Button></p>)}
+    {data && <Button disabled={busy || data.users.length>=2} onClick={()=>request({action:'pair'})}>{busy?'Connecting…':'Connect a Telegram account'}</Button>}
     {link&&<p><a href={link} target="_blank" rel="noreferrer">Open Telegram and tap Start</a><br />This private connection link expires in 15 minutes and works once. Generate a separate link for your spouse.</p>}
     {error&&<p role="alert">{error}</p>}
   </details>;

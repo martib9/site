@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-export default function PwaControls() {
+export default function useRecipeInstall() {
   const [prompt, setPrompt] = useState(null), [installed, setInstalled] = useState(false), [offline, setOffline] = useState(false);
   useEffect(() => {
     setInstalled(matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone));
@@ -18,8 +18,9 @@ export default function PwaControls() {
       }).catch(() => {});
     return () => { active = false; window.removeEventListener('beforeinstallprompt', available); window.removeEventListener('appinstalled', done); };
   }, []);
-  return <div className="recipe-pwa-controls">
-    {installed ? <p>Installed as an app</p> : prompt ? <button type="button" onClick={async () => { await prompt.prompt(); await prompt.userChoice; setPrompt(null); }}>Install Recipes</button> : <details><summary>Install Recipes</summary><p>On iPhone or iPad: Share → Add to Home Screen. On Android or desktop: use your browser’s Install app option.</p></details>}
-    <small>{offline ? 'Ready for offline use on this device' : 'Offline pages prepare while connected'}</small>
-  </div>;
+  return { installed, offline, install: !installed && prompt ? async () => {
+    await prompt.prompt();
+    await prompt.userChoice;
+    setPrompt(null);
+  } : null };
 }

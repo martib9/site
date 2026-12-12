@@ -1,9 +1,14 @@
 import RecipeBoot, { useRecipeBoot } from './RecipeBoot';
-import PwaControls from './PwaControls';
+import useRecipeInstall from './PwaControls';
+import { GlassTabs } from './liquid-glass/glass-tabs';
+import { GlassActionButton } from './liquid-glass/glass-action-button';
+import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuLabel, GlassMenuItem,
+  GlassMenuGroup, GlassMenuSeparator, GlassMenuRadioGroup, GlassMenuRadioItem } from './liquid-glass/glass-menu';
+import { Button, Check, Confirm } from './RecipeControls';
 import { RECIPE_TABS, tabDestination } from '../../lib/recipes/navigation.mjs';
 import GlassSelect from './GlassSelect';
-import GlassSurface, { MealPane, RecipeGlass, RecipeIcon } from './GlassSurface';
-import ThemeToggle from './ThemeToggle';
+import GlassSurface, { MealPane, RecipeIcon } from './GlassSurface';
+import useRecipeTheme from './ThemeToggle';
 import { WeekActions, Staples } from './ExperienceControls';
 import { portions, scaledIngredients, recipePath, recipeStatus } from '../../lib/recipes/experience.mjs';
 import Head from "next/head";
@@ -27,6 +32,8 @@ const amount = (i) =>
 
 export function Shell({ children, page, store }) {
   const navigation = useRouter();
+  const [theme, changeTheme] = useRecipeTheme();
+  const { installed, install, offline } = useRecipeInstall();
   const items = Children.toArray(children);
   const filters = items.find(child => child.props?.className === 'recipe-filters');
   const content = items.filter(child => child !== filters);
@@ -47,17 +54,29 @@ export function Shell({ children, page, store }) {
           <RecipeIcon name="brand" /> Recipe Box
         </Link>
         <div className="recipes-actions">
-          <details className="recipes-settings">
-            <summary aria-label="Appearance and account settings"><RecipeIcon name="settings" /></summary>
-            <div className="recipes-settings-panel">
-              <span className="muted">Appearance</span>
-              <PwaControls /><ThemeToggle />
-              <button className="quiet" onClick={store.logout}>Sign out</button>
-            </div>
-          </details>
-          <Link data-glass-host="" className="primary" href="/recipes/add">
-            <RecipeGlass action /><span aria-hidden="true">＋</span> Add recipe
-          </Link>
+          <GlassMenu>
+            <GlassMenuTrigger className="rb-settings" aria-label="Appearance and account settings">
+              <RecipeIcon name="settings" />
+            </GlassMenuTrigger>
+            <GlassMenuContent className="rb-menu" align="end">
+              <GlassMenuGroup>
+                <GlassMenuLabel>Appearance</GlassMenuLabel>
+                <GlassMenuRadioGroup value={theme} onValueChange={changeTheme}>
+                  <GlassMenuRadioItem value="system">Device theme</GlassMenuRadioItem>
+                  <GlassMenuRadioItem value="light">Light</GlassMenuRadioItem>
+                  <GlassMenuRadioItem value="dark">Dark</GlassMenuRadioItem>
+                </GlassMenuRadioGroup>
+              </GlassMenuGroup>
+              <GlassMenuSeparator />
+              {install ? <GlassMenuItem onSelect={install}>Install Recipe Box</GlassMenuItem>
+                : <p className="rb-install">{installed ? "Installed as an app" : "Install via Share → Add to Home Screen on iOS, or Install app in your browser menu."}</p>}
+              <p className="rb-install">{offline ? "Ready for offline use" : "Offline pages prepare while connected"}</p>
+              <GlassMenuSeparator />
+              <GlassMenuItem onSelect={store.logout}>Sign out</GlassMenuItem>
+            </GlassMenuContent>
+          </GlassMenu>
+          <GlassActionButton className="primary rb-action" material="tinted" size="sm"
+            onAction={() => navigation.push('/recipes/add')} resetAfter={900}>Add recipe</GlassActionButton>
         </div>
       </GlassSurface>
       {filters}
@@ -65,7 +84,7 @@ export function Shell({ children, page, store }) {
         {store.pending > 0 || !store.online ? (
           <p className="notice" role="status">
             {store.online ? "Syncing" : "Offline"} · {store.pending} changes
-            waiting to sync. <button onClick={store.sync}>Retry sync</button>
+            waiting to sync. <Button onClick={store.sync}>Retry sync</Button>
           </p>
         ) : null}
         {store.error && (
@@ -76,13 +95,13 @@ export function Shell({ children, page, store }) {
         {store.legacy && (
           <div className="notice">
             Saved changes were found on this device.{" "}
-            <button onClick={store.migrate}>
+            <Button onClick={store.migrate}>
               Import existing recipes and plan
-            </button>
+            </Button>
           </div>
         )}
         {store.saving>0&&<p className="notice" role="status">Saving {store.saving} change{store.saving===1?'':'s'}…</p>}
-        {store.undoId&&<div className="notice" role="status">Change saved. <button onClick={()=>store.act({type:'undo',undoId:store.undoId})}>Undo last change</button><span className="muted"> · available for 5 minutes</span></div>}
+        {store.undoId&&<div className="notice" role="status">Change saved. <Button onClick={()=>store.act({type:'undo',undoId:store.undoId})}>Undo last change</Button><span className="muted"> · available for 5 minutes</span></div>}
         {content}
         <details className="activity"><summary>Household activity & display name</summary><label>Your name on this device<input value={store.actor||''} maxLength={40} onChange={e=>store.setActor(e.target.value)} placeholder="Optional name"/></label><p className="muted">A display label, not a separate sign-in. Updates refresh every few seconds.</p>{store.state?.activity?.slice().reverse().slice(0,10).map(a=><p key={a.id}>{a.actor} · {a.label} <small>{new Date(a.at).toLocaleString()}</small></p>)}</details>
         <TelegramCompanion />
@@ -103,9 +122,9 @@ export function Shell({ children, page, store }) {
                   {(j.status === "failed" ||
                     (j.status === "running" &&
                       Date.now() - j.started > 240000)) && (
-                    <button onClick={() => store.job({ retryId: j.id })}>
+                    <Button onClick={() => store.job({ retryId: j.id })}>
                       Retry
-                    </button>
+                    </Button>
                   )}
                 </p>
               ))}
@@ -113,40 +132,18 @@ export function Shell({ children, page, store }) {
         )}
       </main>
       <GlassSurface as="nav" className="recipes-nav" aria-label="Recipe navigation">
-        <div className="recipe-tabs" role="tablist" aria-label="Recipe views" data-glass-host=""
-          onKeyDown={event => {
-            const tabs = Array.from(event.currentTarget.querySelectorAll('[role="tab"]'));
-            const index = tabs.indexOf(event.target);
-            const next = { ArrowRight: (index + 1) % 3, ArrowLeft: (index + 2) % 3, Home: 0, End: 2 }[event.key];
-            if (next === undefined || index < 0) return;
-            event.preventDefault();
-            tabs[next].focus();
-            tabs[next].click();
-          }}>
-        <RecipeGlass lens={page} />
-        {[
-          ["week", "/recipes", "This week"],
-          ["box", "/recipes/box", "Recipes"],
-          ["basket", "/recipes/basket", "Basket"],
-        ].map(([id, href, label]) => (
-          <Link
-            key={id}
-            href={href}
-            onClick={event => {
-              if (!RECIPE_TABS[navigation.pathname] || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              const target = tabDestination(navigation, id);
-              navigation.push(target.url, target.as, { shallow: true, scroll: false });
-            }}
-            role="tab" aria-selected={page === id}
-            tabIndex={page === id || (id === "box" && !["week","basket"].includes(page)) ? 0 : -1}
-            aria-current={page === id ? "page" : undefined}
-          >
-            {page === id && <span data-glass-highlight="" />}
-            <span className="tab-label"><RecipeIcon name={id} />{label}</span>
-          </Link>
-        ))}
-        </div>
+        <GlassTabs className="recipe-tabs" size="lg" highlightClassName="rb-highlight"
+          value={RECIPE_TABS[navigation.pathname] ? page : null}
+          options={[
+            { value: 'week', label: 'This week', icon: <RecipeIcon name="week" /> },
+            { value: 'box', label: 'Recipes', icon: <RecipeIcon name="box" /> },
+            { value: 'basket', label: 'Basket', icon: <RecipeIcon name="basket" /> },
+          ]}
+          onValueChange={id => {
+            const target = tabDestination(navigation, id);
+            if (RECIPE_TABS[navigation.pathname]) navigation.push(target.url, target.as, { shallow: true, scroll: false });
+            else navigation.push(target.as);
+          }} />
       </GlassSurface>
     </div>
   );
@@ -161,8 +158,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
   return (
     <article className="recipe-row">
       <div className="recipe-row-top">
-        <input
-          type="checkbox"
+        <Check
           aria-label={`${weekly ? "Made this week" : "Cooked before"}: ${r.name}`}
           checked={weekly ? Boolean(store.state.weekCooked[r.id]) : r.cooked}
           onChange={(e) =>
@@ -240,7 +236,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
               )}
               <div className="recipes-actions wrap">
                 <Link href={`${recipePath(r.id)}&cook=1`}>Start cooking</Link>
-                {r.status==='review'&&<button onClick={()=>store.act({type:'review',recipeId:r.id})}>Reviewed · looks right</button>}
+                {r.status==='review'&&<Button onClick={()=>store.act({type:'review',recipeId:r.id})}>Reviewed · looks right</Button>}
                 <label className="servings">
                   Servings{" "}
                   <input
@@ -251,7 +247,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
                     onChange={(e) => setServings(portions(e.target.value))}
                   />
                 </label>
-                <button
+                <Button
                   onClick={() =>
                     store.act({
                       type: "basket",
@@ -263,10 +259,10 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
                   disabled={!r.ingredients.length}
                 >
                   {inBasket ? "Remove from basket" : "Add to basket"}
-                </button>
-                {planned&&<button onClick={()=>store.act({type:"plan",recipeId:r.id,value:true,servings,mealType:store.state.week[r.id].mealType})}>Update planned portions</button>}
+                </Button>
+                {planned&&<Button onClick={()=>store.act({type:"plan",recipeId:r.id,value:true,servings,mealType:store.state.week[r.id].mealType})}>Update planned portions</Button>}
                 {inBasket && (
-                  <button
+                  <Button
                     onClick={() =>
                       store.act({
                         type: "basket",
@@ -277,7 +273,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
                     }
                   >
                     Update basket servings
-                  </button>
+                  </Button>
                 )}
                 <Link href={`/recipes/add?edit=${encodeURIComponent(r.id)}`}>
                   Edit recipe
@@ -298,24 +294,20 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
                   The agent reads accessible source text. For video-only
                   recipes, paste the ingredients and instructions.
                 </p>
-                <button
+                <Button
                   disabled={!store.agent || !store.online || (!r.url && !caption.trim())}
                   onClick={() =>
                     store.job({ kind: "import", recipeId: r.id, caption })
                   }
                 >
                   {store.agent ? "Import recipe" : "Agent connection pending"}
-                </button>
+                </Button>
               </details>
-              <button
-                className="danger quiet"
-                onClick={() => {
-                  if (window.confirm(`Delete ${r.name}?`))
-                    store.act({ type: "delete", recipeId: r.id });
-                }}
-              >
+              <Confirm className="danger quiet" title={`Delete ${r.name}?`}
+                description="This removes the recipe from the shared collection."
+                onConfirm={() => store.act({ type: "delete", recipeId: r.id })}>
                 Delete recipe
-              </button>
+              </Confirm>
             </div>
           </details>
           {r.url&&<a className="recipe-source" href={r.url} target="_blank" rel="noreferrer">{source(r.url)} ↗</a>}
@@ -325,7 +317,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
             ))}
           </div>
         </div>
-        <button
+        <Button
           className={planned ? "quiet" : "primary"}
           onClick={() =>
             store.act({
@@ -337,7 +329,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
           }
         >
           {planned ? (weekly ? "Remove" : "Planned") : "Plan"}
-        </button>
+        </Button>
       </div>
     </article>
   );
@@ -385,7 +377,7 @@ export default function Household({ page }) {
         </span>
       </div>
       {page==='week'&&<WeekActions store={store}/>}
-      {page==='box'&&<div className="attention-controls"><button className={attention==='attention'?'primary':''} onClick={()=>{setAttention(attention?'':'attention');setQuery('');setMeal('');setCooked('');if(tag)router.push({pathname:'/recipes/box',query:{attention:attention?'':'attention'}},undefined,{shallow:true});}}>Needs attention · {state.recipes.filter(r=>recipeStatus(r,state)!=='Ready').length}</button><GlassSelect aria-label="Import status" value={attention} onChange={e=>setAttention(e.target.value)}><option value="">All import states</option><option value="attention">Needs attention</option>{['Importing','Review','Needs ingredients','Ready'].map(v=><option key={v}>{v}</option>)}</GlassSelect></div>}
+      {page==='box'&&<div className="attention-controls"><Button className={attention==='attention'?'primary':''} onClick={()=>{setAttention(attention?'':'attention');setQuery('');setMeal('');setCooked('');if(tag)router.push({pathname:'/recipes/box',query:{attention:attention?'':'attention'}},undefined,{shallow:true});}}>Needs attention · {state.recipes.filter(r=>recipeStatus(r,state)!=='Ready').length}</Button><GlassSelect aria-label="Import status" value={attention} onChange={e=>setAttention(e.target.value)}><option value="">All import states</option><option value="attention">Needs attention</option>{['Importing','Review','Needs ingredients','Ready'].map(v=><option key={v}>{v}</option>)}</GlassSelect></div>}
       {page === "box" ? (
         <GlassSurface className="recipe-filters">
           <label className="search-label">
@@ -481,14 +473,14 @@ function Basket({ store }) {
         <span className="muted">{items.length} ingredients</span>
       </div>
       <div className="recipes-actions wrap">
-        <button
+        <Button
           className="primary"
           disabled={!items.length || !store.agent}
           onClick={() => store.job({ kind: "match" })}
         >
           Find Alphamega products
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() =>
             navigator.clipboard
               .writeText(
@@ -505,16 +497,11 @@ function Basket({ store }) {
           }
         >
           Copy list
-        </button>
-        <button
-          disabled={!Object.keys(store.state.basket).length}
-          onClick={() => {
-            if (window.confirm("Clear the shared basket for both of you? Recipes and this week’s plan will stay saved."))
-              store.act({ type: "clearBasket" });
-          }}
-        >
-          Clear basket
-        </button>
+        </Button>
+        <Confirm disabled={!Object.keys(store.state.basket).length}
+          title="Clear the shared basket for both of you?"
+          description="Recipes and this week’s plan will stay saved."
+          onConfirm={() => store.act({ type: "clearBasket" })}>Clear basket</Confirm>
       </div>
       <Staples store={store}/>
       <p className="muted">
@@ -546,9 +533,7 @@ function Basket({ store }) {
                   className={`basket-row ${i.have || i.bought ? "checked" : ""}`}
                   key={i.key}
                 >
-                  <label>
-                    <input
-                      type="checkbox"
+                  <Check label={amount(i)}
                       checked={Boolean(i.bought)}
                       onChange={(e) =>
                         store.act({
@@ -559,13 +544,9 @@ function Basket({ store }) {
                         })
                       }
                     />
-                    <span>{amount(i)}</span>
-                  </label>
                   <div className="basket-detail">
                     <small>{i.recipes.join(" · ")}</small>
-                    <label className="have">
-                      <input
-                        type="checkbox"
+                    <Check label="Already have"
                         checked={Boolean(i.have)}
                         onChange={(e) =>
                           store.act({
@@ -576,8 +557,6 @@ function Basket({ store }) {
                           })
                         }
                       />
-                      Already have
-                    </label>
                     {i.product?.url ? (
                       <>
                         <a
@@ -601,7 +580,7 @@ function Basket({ store }) {
                         {i.product.reason && <small>{i.product.reason}</small>}
                         {i.product.status === "alternative" &&
                           !i.product.accepted && (
-                            <button
+                            <Button
                               onClick={() =>
                                 store.act({
                                   type: "accept",
@@ -611,7 +590,7 @@ function Basket({ store }) {
                               }
                             >
                               Accept alternative
-                            </button>
+                            </Button>
                           )}
                       </>
                     ) : (
@@ -636,13 +615,13 @@ function Basket({ store }) {
             <p key={id}>
               {store.state.recipes.find((r) => r.id === id)?.name} · {n}{" "}
               servings{" "}
-              <button
+              <Button
                 onClick={() =>
                   store.act({ type: "basket", recipeId: id, value: false })
                 }
               >
                 Remove
-              </button>
+              </Button>
             </p>
           ))}
         </details>
@@ -690,8 +669,8 @@ function RecipeForm({ recipe, store }) {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [manual,setManual] = useState(Boolean(recipe));
-  const save = async (e) => {
-    e.preventDefault();
+  const save = async () => {
+    if (busy || !store.online || !store.state) return false;
     if (url.trim() && !webUrl(url)) {
       setError("Enter a valid recipe link.");
       return;
@@ -725,9 +704,10 @@ function RecipeForm({ recipe, store }) {
       window.location.assign(recipePath(id));
     }
     setBusy(false);
+    return saved;
   };
   return (
-    <form className="recipe-form" onSubmit={save}>
+    <form className="recipe-form" onSubmit={event => { event.preventDefault(); event.currentTarget.querySelector('.rb-action').click(); }}>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -742,7 +722,7 @@ function RecipeForm({ recipe, store }) {
           maxLength={2000}
         />
       </label>
-      {!recipe&&<button type="button" className="quiet" onClick={()=>setManual(!manual)}>{manual?'Hide optional details':'Add text or enter details manually'}</button>}
+      {!recipe&&<Button type="button" className="quiet" onClick={()=>setManual(!manual)}>{manual?'Hide optional details':'Add text or enter details manually'}</Button>}
       <div hidden={!manual}>
       <label>
         Name <span className="muted">(optional)</span>
@@ -753,7 +733,7 @@ function RecipeForm({ recipe, store }) {
           maxLength={200}
         />
       </label>
-      <label>
+      <div className="rb-meal-field">
         Meal type
         <GlassSelect aria-label="Meal type" value={meal} onChange={(e) => setMeal(e.target.value)}>
           <option value="">Choose automatically</option>
@@ -763,7 +743,7 @@ function RecipeForm({ recipe, store }) {
             </option>
           ))}
         </GlassSelect>
-      </label>
+      </div>
       <label>
         Tags <span className="muted">(optional)</span>
         <input
@@ -835,16 +815,16 @@ function RecipeForm({ recipe, store }) {
                 )
               }
             />
-            <button
+            <Button
               type="button"
               aria-label={`Remove ingredient ${i + 1}`}
               onClick={() => setRows(rows.filter((_, n) => n !== i))}
             >
               ×
-            </button>
+            </Button>
           </div>
         ))}
-        <button
+        <Button
           type="button"
           onClick={() =>
             setRows([
@@ -854,7 +834,7 @@ function RecipeForm({ recipe, store }) {
           }
         >
           Add ingredient
-        </button>
+        </Button>
         <label>
           Method <span className="muted">(one step per line)</span>
           <textarea value={steps} onChange={(e) => setSteps(e.target.value)} />
@@ -876,18 +856,17 @@ function RecipeForm({ recipe, store }) {
           ingredients now.
         </p>
       )}
-      <button
-        className="primary"
+      <button type="submit" hidden tabIndex={-1} aria-hidden="true" style={{display:'none'}} />
+      <GlassActionButton className="primary rb-action" material="tinted" size="lg"
+        pendingLabel="Saving…" successLabel="Saved" errorLabel="Try again"
         disabled={busy || !store.online || !store.state}
-      >
-        {busy
-          ? "Saving…"
-          : recipe
-            ? "Save changes"
-            : store.agent && !rows.length
-              ? "Save & import"
-              : "Save recipe"}
-      </button>
+        onAction={async () => {
+          try {
+            if (!await save()) throw new Error('Recipe was not saved');
+          } finally { setBusy(false); }
+        }}>
+        {recipe ? "Save changes" : store.agent && !rows.length ? "Save & import" : "Save recipe"}
+      </GlassActionButton>
     </form>
   );
 }

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GlassLayer } from './liquid-glass/glass-layer';
 import { GlassCard } from './liquid-glass/glass-card';
-import { GlassLens } from './liquid-glass/glass-lens';
 
 // Keep the same DOM when switching between WebGL and the CSS fallback.
 function useGlassEnabled() {
@@ -16,13 +15,9 @@ function useGlassEnabled() {
   return enabled;
 }
 
-export function RecipeGlass({ lens, action = false }) {
+function RecipeGlass() {
   const enabled = useGlassEnabled();
-  if (!enabled) return null;
-  if (lens !== undefined) return <GlassLens value={lens} />;
-  return action
-    ? <GlassLayer material="tinted" />
-    : <GlassLayer live swell={false} tint={0.55} blur={16} />;
+  return enabled ? <GlassLayer live swell={false} tint={0.55} blur={16} /> : null;
 }
 
 export function MealPane({ children, weekly }) {

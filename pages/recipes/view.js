@@ -1,3 +1,4 @@
+import { Button, Check } from '../../components/recipes/RecipeControls';
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/router';
 import Link from 'next/link';
@@ -19,11 +20,11 @@ function Cooking({recipe:r,store}){
   if(!navigator.wakeLock){setWakeMessage('Screen-awake is not supported in this browser.');return;}
   request();document.addEventListener('visibilitychange',request);return()=>{cancelled=true;document.removeEventListener('visibilitychange',request);sentinel?.release().catch(()=>{});};
  },[awake]);
- return <section className="cooking-mode"><h1>{r.name}</h1><Link href={recipePath(r.id)}>Exit cooking mode</Link><div className="recipes-actions wrap"><label>Portions <input type="number" min="1" max="100" value={servings} onChange={e=>setServings(portions(e.target.value))}/></label><label><input type="checkbox" checked={awake} onChange={e=>{setAwake(e.target.checked);setWakeMessage('');}}/> Keep screen awake</label></div>{wakeMessage&&<p role="status">{wakeMessage}</p>}
- <details open><summary>Ingredients · {servings} portions</summary>{scaledIngredients(r,servings).map((i,n)=><label className="cooking-ingredient" key={n}><input type="checkbox" checked={Boolean(checked[n])} onChange={e=>setChecked({...checked,[n]:e.target.checked})}/><span>{i.quantity??'Amount not specified'} {i.unit} {i.name}</span></label>)}</details>
- {r.steps.length?<><p className="muted">Step {step+1} of {r.steps.length}</p><p className="cooking-step" aria-live="polite">{r.steps[step]}</p><div className="recipes-actions wrap"><button disabled={step===0} onClick={()=>setStep(n=>n-1)}>Previous</button><button className="primary" disabled={step===r.steps.length-1} onClick={()=>setStep(n=>n+1)}>Next step</button></div></>:<p>No instructions saved yet. <Link href={`/recipes/add?edit=${encodeURIComponent(r.id)}`}>Add the method</Link> or read the original source.</p>}
+ return <section className="cooking-mode"><h1>{r.name}</h1><Link href={recipePath(r.id)}>Exit cooking mode</Link><div className="recipes-actions wrap"><label>Portions <input type="number" min="1" max="100" value={servings} onChange={e=>setServings(portions(e.target.value))}/></label><Check label="Keep screen awake" checked={awake} onChange={e=>{setAwake(e.target.checked);setWakeMessage('');}}/></div>{wakeMessage&&<p role="status">{wakeMessage}</p>}
+ <details open><summary>Ingredients · {servings} portions</summary>{scaledIngredients(r,servings).map((i,n)=><Check key={n} label={[i.quantity ?? "Amount not specified", i.unit, i.name].filter(Boolean).join(" ")} checked={Boolean(checked[n])} onChange={e=>setChecked({...checked,[n]:e.target.checked})}/>)}</details>
+ {r.steps.length?<><p className="muted">Step {step+1} of {r.steps.length}</p><p className="cooking-step" aria-live="polite">{r.steps[step]}</p><div className="recipes-actions wrap"><Button disabled={step===0} onClick={()=>setStep(n=>n-1)}>Previous</Button><Button className="primary" disabled={step===r.steps.length-1} onClick={()=>setStep(n=>n+1)}>Next step</Button></div></>:<p>No instructions saved yet. <Link href={`/recipes/add?edit=${encodeURIComponent(r.id)}`}>Add the method</Link> or read the original source.</p>}
  {r.url&&<p><a href={r.url} target="_blank" rel="noreferrer">Original recipe ↗</a></p>}
- <button className="primary" disabled={done} onClick={async()=>{if(await store.act({type:store.state.week[r.id]?'weekCooked':'cooked',recipeId:r.id,value:true})){setDone(true);setAwake(false);setWakeMessage('');}}}>{done?'Meal marked cooked':'Finished · mark cooked'}</button></section>;
+ <Button className="primary" disabled={done} onClick={async()=>{if(await store.act({type:store.state.week[r.id]?'weekCooked':'cooked',recipeId:r.id,value:true})){setDone(true);setAwake(false);setWakeMessage('');}}}>{done?'Meal marked cooked':'Finished · mark cooked'}</Button></section>;
 }
 
 export { Cooking };
