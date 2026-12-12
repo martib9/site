@@ -10,7 +10,7 @@ export function Button({ className = '', ...props }) {
 
 export function Check({ checked, onChange, disabled, label, 'aria-label': accessible }) {
   return <div className={accessible ? 'rb-check rb-check-icon' : 'rb-check'}>
-    <Checkbox size="sm" label={accessible || label} color="#256344" checked={Boolean(checked)}
+    <Checkbox size="sm" label={accessible || label} color="#3291ff" checked={Boolean(checked)}
       disabled={disabled} onChange={next => onChange({ target: { checked: next } })} />
   </div>;
 }

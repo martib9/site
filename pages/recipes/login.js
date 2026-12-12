@@ -38,8 +38,13 @@ export default function Login({ ready }) {
     }
   }
   return (
-    <div className="recipes-app recipes-glass-layout rb-login"><div className="recipe-glass-backdrop" aria-hidden="true" />
+    <div className="recipes-app recipes-glass-layout rb-login">
       <Head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300;400;500;600&display=swap" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
         <title>Sign in · Martib Recipes</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>

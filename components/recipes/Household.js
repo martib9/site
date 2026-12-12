@@ -43,13 +43,16 @@ export function Shell({ children, page, store }) {
         <title>{`${({week:'This week',box:'All recipes',basket:'Basket',recipe:'Recipe',add:'Add recipe'})[page]||'Recipes'} · Recipes`}</title>
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="Recipes" />
-        <meta name="theme-color" content="#20232b" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300;400;500;600&display=swap" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
         <meta name="robots" content="noindex,nofollow" />
         <link rel="manifest" href="/recipes/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/recipes/icon-192.png" />
       </Head>
-      <div className="recipe-glass-backdrop" aria-hidden="true" />
-      <GlassSurface as="header" className="recipes-header">
+      <header className="recipes-header">
         <Link href="/recipes" className="recipes-brand">
           <RecipeIcon name="brand" /> Recipe Box
         </Link>
@@ -78,7 +81,7 @@ export function Shell({ children, page, store }) {
           <GlassActionButton className="primary rb-action" material="tinted" size="sm"
             onAction={() => store.preview ? store.preview('add') : navigation.push('/recipes/add')} resetAfter={900}>Add recipe</GlassActionButton>
         </div>
-      </GlassSurface>
+      </header>
       {filters}
       <main key={page} className="recipes-main recipe-tab-enter">
         {store.pending > 0 || !store.online ? (
@@ -319,7 +322,9 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
           </div>
         </div>
         <Button
-          className={planned ? "quiet" : "primary"}
+          className={weekly ? "quiet rb-remove" : planned ? "quiet" : "primary"}
+          aria-label={weekly ? `Remove ${r.name} from this week` : undefined}
+          title={weekly ? "Remove from this week" : undefined}
           onClick={() =>
             store.act({
               type: "plan",
@@ -329,7 +334,7 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
             })
           }
         >
-          {planned ? (weekly ? "Remove" : "Planned") : "Plan"}
+          {weekly ? <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 4l8 8m0-8-8 8" /></svg> : planned ? "Planned" : "Plan"}
         </Button>
       </div>
     </article>
@@ -380,8 +385,8 @@ export function HouseholdView({ page, store, assetsReady = true }) {
             : `${filtered.length} of ${state.recipes.length}`}{" "}
           recipes
         </span>
+        {page === 'week' && <WeekActions store={store} />}
       </div>
-      {page==='week'&&<WeekActions store={store}/>}
       {page==='box'&&<div className="attention-controls"><Button className={attention==='attention'?'primary':''} onClick={()=>{setAttention(attention?'':'attention');setQuery('');setMeal('');setCooked('');if(tag && store.preview) store.preview('box'); else if(tag)router.push({pathname:'/recipes/box',query:{attention:attention?'':'attention'}},undefined,{shallow:true});}}>Needs attention · {state.recipes.filter(r=>recipeStatus(r,state)!=='Ready').length}</Button><GlassSelect aria-label="Import status" value={attention} onChange={e=>setAttention(e.target.value)}><option value="">All import states</option><option value="attention">Needs attention</option>{['Importing','Review','Needs ingredients','Ready'].map(v=><option key={v}>{v}</option>)}</GlassSelect></div>}
       {page === "box" ? (
         <GlassSurface className="recipe-filters">
