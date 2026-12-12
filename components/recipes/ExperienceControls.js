@@ -9,7 +9,7 @@ export function WeekActions({store}){
  const candidates=shopCandidates(store.state);
  const openShop=()=>{setSelections(Object.fromEntries(candidates.filter(r=>r.ingredients.length).map(r=>[r.id,store.state.week[r.id].servings||2])));setMode('shop');};
  const submit=async()=>{setBusy(true);const ok=await store.act(mode==='shop'?{type:'shopWeek',selections:Object.entries(selections).map(([id,servings])=>({id,servings}))}:{type:'startFresh',keepUnfinished:keep,clearBasket:clear});if(ok)setMode('');setBusy(false);};
- return <div className="week-actions"><div className="recipes-actions wrap" hidden={mode==='plan'}><Button className="primary" onClick={()=>setMode("plan")}>Plan week</Button><Button onClick={openShop}>Shop this week</Button><Button onClick={()=>setMode('fresh')}>Start fresh</Button></div>
+ return <div className="week-actions"><div className="recipes-actions wrap" hidden={mode==='plan'}><button type="button" className="primary" onClick={()=>setMode("plan")}>Plan week</button><button type="button" onClick={openShop}>Shop this week</button><button type="button" onClick={()=>setMode('fresh')}>Start fresh</button></div>
  {mode==="plan" && <WeekPlanner store={store} close={()=>setMode("")}/>}
  {mode&&mode!=="plan"&&<section className="action-panel" aria-label={mode==='shop'?'Shopping preview':'Start fresh preview'}>
  <h2>{mode==='shop'?'Choose meals to shop for':'Start a fresh week'}</h2>
