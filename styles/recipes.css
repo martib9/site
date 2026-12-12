@@ -832,6 +832,7 @@ html[data-recipe-theme=dark] .recipes-app[data-glass-ready] > .recipes-nav { bac
   --frame: min(1320px, calc(100% - 2 * var(--gutter)));
   --bar: calc(64px + env(safe-area-inset-top));
   --space: 56px;
+  --section-gap: clamp(24px, 2.2vw, 32px);
   background:var(--paper);
   color:var(--ink);
   font:400 .9375rem/1.7 var(--sans);
@@ -883,7 +884,7 @@ html .recipes-app.recipes-glass-layout .primary { background:var(--ink); color:v
 .recipes-app .recipes-main h1 {
   font:400 2.5rem/1.05 var(--display); letter-spacing:-.01em; margin:0 0 20px;
 }
-.recipes-app .page-heading { align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:12px; margin:0 0 20px; }
+.recipes-app .page-heading { align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:12px; margin:0 0 var(--section-gap); }
 .recipes-app .page-heading h1 { margin:0; }
 .recipes-app .page-heading > span { font-size:.875rem; line-height:1.5; }
 .recipes-app .week-actions { display:contents; }
@@ -897,8 +898,8 @@ html .recipes-app.recipes-glass-layout .primary { background:var(--ink); color:v
   border:0; border-top:1px solid var(--line); border-radius:0; background:none;
   margin-block:20px; padding:16px 0; color:var(--muted); font-size:.8125rem;
 }
-.recipes-app .week-columns { gap:20px; }
-.recipes-app .meal-section { isolation:isolate; margin:0 0 20px; }
+.recipes-app .week-columns { gap:var(--section-gap); }
+.recipes-app .meal-section { isolation:isolate; margin:0 0 var(--section-gap); }
 .recipes-app .meal-glass > span[aria-hidden] { box-shadow:none !important; }
 .recipes-app .meal-section.meal-glass::before {
   content:""; position:absolute; inset:0; border-radius:inherit; border:1px solid var(--line); pointer-events:none;
@@ -909,11 +910,14 @@ html .recipes-app.recipes-glass-layout .primary { background:var(--ink); color:v
 }
 .recipes-app .meal-section h2 span { margin-left:auto; font:400 .75rem/1.5 var(--sans); letter-spacing:0; white-space:nowrap; }
 .meal-section .rb-icon { width:20px; height:20px; stroke-width:1.7; color:var(--muted); }
-.recipes-app .recipe-row { padding:20px 0; }
+.recipes-app .recipe-row { padding:24px 0; }
+.recipes-app .recipe-details { padding-top:16px; font-size:.9375rem; line-height:1.65; }
+.recipes-app .recipe-details li { margin-block:8px; }
+.recipes-app .recipe-details .recipes-actions { flex-wrap:wrap; gap:12px; }
 .recipes-app .recipe-row:last-child,.recipes-app .basket-row:last-child { padding-bottom:0; border-bottom:0; }
 .recipes-app .recipe-row .recipe-title { font:600 .9375rem/1.5 var(--sans); letter-spacing:-.01em; margin:0; }
 .recipes-app .recipe-row summary { font:400 .8125rem/1.5 var(--sans); color:var(--muted); margin-top:4px; }
-.recipes-app .recipe-row .recipe-status { margin:4px 0; }
+.recipes-app .recipe-row .recipe-status { margin:6px 0 10px; }
 .recipes-app .recipe-row .status-ready { display:none; }
 .recipes-app .recipe-row .recipe-source { text-decoration:none; color:var(--muted); font-size:.75rem; }
 .recipes-app .recipe-row .recipe-source:hover { text-decoration:underline; }
@@ -940,12 +944,16 @@ html .recipes-app.recipes-glass-layout .recipe-tags .recipe-tag:hover { color:va
   .recipes-app .week-actions > .recipes-actions { flex-basis:100%; margin:8px 0 0; }
 }
 @media (max-width:639px) {
-  .recipes-app.recipes-glass-layout { --gutter:16px; }
+  /* Use one inset on narrow screens so the title and controls share the same edges. */
+  .recipes-app.recipes-glass-layout { --frame:100%; --gutter:16px; }
+  .recipes-app.recipes-glass-layout > :is(.recipes-header,.recipes-main) { border-inline:0; }
+  .recipes-app.recipes-glass-layout > .recipe-filters { width:calc(100% - 2 * var(--gutter)); }
+  .recipes-app .recipes-main h1 { font-size:clamp(2rem,8vw,2.5rem); line-height:1.15; }
   .recipes-app .recipes-main :is(.meal-section,.recipe-form,.action-panel) { padding:16px; }
   .recipes-app .recipes-header .recipes-actions { gap:0; flex-wrap:nowrap; }
   .recipes-app.recipes-glass-layout .recipes-brand { font-size:1rem; gap:6px; }
   .recipes-app .meal-section h2 { padding-bottom:16px; }
-  .recipes-app .recipe-row { padding-top:16px; }
+  .recipes-app .recipe-row { padding-block:20px; }
   .recipes-app .week-columns .recipe-row-top { gap:8px; }
   .recipes-app .recipe-row-top:not(.week-columns *) { display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; }
   .recipes-app .recipe-row-top:not(.week-columns *) > button { grid-column:2; justify-self:start; }
