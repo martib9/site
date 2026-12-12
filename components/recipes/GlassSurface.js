@@ -21,11 +21,10 @@ function RecipeGlass() {
 }
 
 export function MealPane({ children, weekly }) {
-  const enabled = useGlassEnabled();
-  return <section className="meal-section">
-    {weekly && enabled && <GlassCard aria-hidden="true" className="meal-glass" tint={0.36} blur={14} />}
+  if (!weekly) return <section className="meal-section">{children}</section>;
+  return <GlassCard className="meal-section meal-glass" tint={0.36} blur={14}>
     {children}
-  </section>;
+  </GlassCard>;
 }
 
 export default function GlassSurface({ as: Tag = 'div', className = '', children, ...props }) {
@@ -46,5 +45,5 @@ const paths = {
   dinner: 'M14 2A10 10 0 1 0 22 16 10 10 0 0 1 14 2Z'
 };
 export function RecipeIcon({ name }) {
-  return <svg aria-hidden="true" className={'rb-icon rb-' + name} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+  return <svg aria-hidden="true" style={name === 'settings' ? {width:22, height:22} : undefined} className={'rb-icon rb-' + name} width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
 }
