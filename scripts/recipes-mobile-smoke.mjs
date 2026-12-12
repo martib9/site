@@ -22,12 +22,14 @@ try {
   };
   const resize=async width=>{
     await page.setViewport({width,height:width===320?568:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    await page.waitForFunction(w=>document.documentElement.clientWidth===w,{},width);
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   };
   const check=async stage=>{
     for(const width of [320,390,430]){
     await resize(width);
     const over=await page.evaluate(()=>[...document.querySelectorAll('.recipes-main,.recipes-header,.rb-planner,.week-actions > .recipes-actions,.recipe-tabs')].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
+    if(over.length) console.log('Overflow',await page.evaluate(()=>JSON.stringify([...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+2).slice(0,8).map(e=>[e.tagName,e.className?.toString()?.slice(0,50),e.clientWidth]))));
     assert.deepEqual(over,[],stage+' '+JSON.stringify(over));
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
     console.log('Passed',stage,width);

@@ -1027,7 +1027,7 @@ html .recipes-app.recipes-glass-layout .recipe-tags .recipe-tag:hover { color:va
   max-width:640px; margin:4px auto 0; min-width:0; width:100%; font-size:15px;
 }
 .recipes-app .rb-planner h2 { padding:0 0 14px; scroll-margin-top:calc(var(--bar) + 16px); }
-.recipes-app .rb-planner label { display:grid; gap:7px; min-width:0; font-size:14px; font-weight:550; }
+.recipes-app .rb-planner label { display:grid; grid-template-columns:minmax(0,1fr); gap:7px; min-width:0; font-size:14px; font-weight:550; }
 .recipes-app .rb-planner :is(textarea,select) {
   display:block; font:400 16px/1.45 var(--sans); background:var(--soft); color:var(--ink);
   padding:12px; min-height:46px; border:1px solid var(--line); border-radius:14px;
@@ -1037,7 +1037,7 @@ html .recipes-app.recipes-glass-layout .recipe-tags .recipe-tag:hover { color:va
 .recipes-app .rb-planner p.error { color:#a32d2d; }
 .recipes-app .rb-planner button { min-height:46px; border-radius:24px; font-size:15px; }
 .recipes-app .rb-plan-sizes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.recipes-app .rb-plan-pick { display:grid; gap:8px; border-bottom:1px solid var(--line); padding-bottom:12px; }
+.recipes-app .rb-plan-pick { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:8px; border-bottom:1px solid var(--line); padding-bottom:12px; }
 .recipes-app .rb-plan-pick label::first-letter { text-transform:uppercase; }
 .recipes-app .rb-plan-pick button { justify-self:start; background:none; border:none; color:#aa3026; padding-inline:0; }
 @media (max-width:767px) {
@@ -1057,4 +1057,13 @@ html .recipes-app.recipes-glass-layout .recipe-tags .recipe-tag:hover { color:va
   .recipes-app .week-actions > .recipes-actions:not([hidden]) { display:flex; width:auto; }
   .recipes-app .week-actions > .recipes-actions button { width:auto; padding-inline:18px; }
   .recipes-app .week-actions > .rb-planner { padding:28px; }
+}
+
+@media (max-width:767px) {
+  .recipes-app .recipes-main .meal-section { min-width:0; max-width:100%; overflow:clip; }
+  .recipes-app .recipes-main .meal-section > canvas { max-width:100%; }
+  .recipes-app .week-columns { display:grid; grid-template-columns:minmax(0,1fr); }
+  .recipes-app .week-columns .meal-section { margin:0; }
+  .recipes-app .rb-planner, .recipes-app .rb-plan-pick, .recipes-app .rb-planner label { max-width:100%; }
+  .recipes-app .page-heading { min-width:0; max-width:100%; }
 }
