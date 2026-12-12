@@ -9,7 +9,7 @@ export function useRecipeBoot() {
     let active = true;
     warming ||= Promise.allSettled([
       ...['/recipes', '/recipes/box', '/recipes/basket', '/recipes/add', '/recipes/view'].map(path => router.prefetch(path)),
-      import('@ybouane/liquidglass'), document.fonts.ready,
+      document.fonts.ready,
       new Promise(resolve => { const image = new Image(); image.onload = image.onerror = resolve; image.src = '/recipes/icon-192.png'; }),
     ]);
     // Asset failures or a stalled network must not trap a usable cached app.

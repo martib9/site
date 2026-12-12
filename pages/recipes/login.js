@@ -1,4 +1,7 @@
-import ThemeToggle from '../../components/recipes/ThemeToggle';
+import { Button } from '../../components/recipes/RecipeControls';
+import GlassSelect from '../../components/recipes/GlassSelect';
+import { RecipeIcon } from '../../components/recipes/GlassSurface';
+import useRecipeTheme from '../../components/recipes/ThemeToggle';
 import { safeReturn } from '../../lib/recipes/experience.mjs';
 import { useRouter } from 'next/router';
 import Head from "next/head";
@@ -12,6 +15,7 @@ export async function getServerSideProps({ req, res, query }) {
   return { props: { ready: authConfigured() && configured() } };
 }
 export default function Login({ ready }) {
+  const [theme, changeTheme] = useRecipeTheme();
   const router=useRouter();
   const [password, setPassword] = useState(""),
     [error, setError] = useState(""),
@@ -34,16 +38,16 @@ export default function Login({ ready }) {
     }
   }
   return (
-    <div className="recipes-app">
+    <div className="recipes-app recipes-glass-layout rb-login"><div className="recipe-glass-backdrop" aria-hidden="true" />
       <Head>
         <title>Sign in · Martib Recipes</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <main className="recipe-login">
-        <ThemeToggle/>
-        <p className="recipes-brand">
-          Martib<span>Recipes</span>
-        </p>
+        <div className="recipes-brand"><RecipeIcon name="brand" /> Recipe Box</div>
+        <GlassSelect aria-label="Appearance" value={theme} onChange={event => changeTheme(event.target.value)}>
+          <option value="system">Device theme</option><option value="light">Light</option><option value="dark">Dark</option>
+        </GlassSelect>
         <h1>Your household kitchen.</h1>
         <p className="muted">Recipes worth saving. Meals worth making.</p>
         {ready ? (
@@ -59,9 +63,9 @@ export default function Login({ ready }) {
               />
             </label>
             {error && <p role="alert">{error}</p>}
-            <button className="primary" disabled={busy}>
+            <Button type="submit" className="primary" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"}
-            </button>
+            </Button>
           </form>
         ) : (
           <p className="notice">

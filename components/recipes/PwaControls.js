@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-export default function useRecipeInstall() {
+export default function useRecipeInstall(enabled = true) {
   const [prompt, setPrompt] = useState(null), [installed, setInstalled] = useState(false), [offline, setOffline] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     setInstalled(matchMedia('(display-mode: standalone)').matches || Boolean(navigator.standalone));
     const available = event => { event.preventDefault(); setPrompt(event); };
     const done = () => { setInstalled(true); setPrompt(null); };
@@ -17,7 +18,7 @@ export default function useRecipeInstall() {
         registration.active?.postMessage({ type: 'PRELOAD_RECIPES', assets }, [channel.port2]);
       }).catch(() => {});
     return () => { active = false; window.removeEventListener('beforeinstallprompt', available); window.removeEventListener('appinstalled', done); };
-  }, []);
+  }, [enabled]);
   return { installed, offline, install: !installed && prompt ? async () => {
     await prompt.prompt();
     await prompt.userChoice;

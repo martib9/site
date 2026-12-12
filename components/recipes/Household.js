@@ -33,7 +33,7 @@ const amount = (i) =>
 export function Shell({ children, page, store }) {
   const navigation = useRouter();
   const [theme, changeTheme] = useRecipeTheme();
-  const { installed, install, offline } = useRecipeInstall();
+  const { installed, install, offline } = useRecipeInstall(!store.preview);
   const items = Children.toArray(children);
   const filters = items.find(child => child.props?.className === 'recipe-filters');
   const content = items.filter(child => child !== filters);
@@ -72,11 +72,11 @@ export function Shell({ children, page, store }) {
                 : <p className="rb-install">{installed ? "Installed as an app" : "Install via Share → Add to Home Screen on iOS, or Install app in your browser menu."}</p>}
               <p className="rb-install">{offline ? "Ready for offline use" : "Offline pages prepare while connected"}</p>
               <GlassMenuSeparator />
-              <GlassMenuItem onSelect={store.logout}>Sign out</GlassMenuItem>
+              <GlassMenuItem onSelect={store.logout}>{store.preview ? 'Reset sample data' : 'Sign out'}</GlassMenuItem>
             </GlassMenuContent>
           </GlassMenu>
           <GlassActionButton className="primary rb-action" material="tinted" size="sm"
-            onAction={() => navigation.push('/recipes/add')} resetAfter={900}>Add recipe</GlassActionButton>
+            onAction={() => store.preview ? store.preview('add') : navigation.push('/recipes/add')} resetAfter={900}>Add recipe</GlassActionButton>
         </div>
       </GlassSurface>
       {filters}
@@ -104,7 +104,7 @@ export function Shell({ children, page, store }) {
         {store.undoId&&<div className="notice" role="status">Change saved. <Button onClick={()=>store.act({type:'undo',undoId:store.undoId})}>Undo last change</Button><span className="muted"> · available for 5 minutes</span></div>}
         {content}
         <details className="activity"><summary>Household activity & display name</summary><label>Your name on this device<input value={store.actor||''} maxLength={40} onChange={e=>store.setActor(e.target.value)} placeholder="Optional name"/></label><p className="muted">A display label, not a separate sign-in. Updates refresh every few seconds.</p>{store.state?.activity?.slice().reverse().slice(0,10).map(a=><p key={a.id}>{a.actor} · {a.label} <small>{new Date(a.at).toLocaleString()}</small></p>)}</details>
-        <TelegramCompanion />
+        {!store.preview && <TelegramCompanion />}
         {store.state?.jobs?.length > 0 && (
           <details className="activity">
             <summary>Agent activity</summary>
@@ -133,13 +133,14 @@ export function Shell({ children, page, store }) {
       </main>
       <GlassSurface as="nav" className="recipes-nav" aria-label="Recipe navigation">
         <GlassTabs className="recipe-tabs" size="lg" highlightClassName="rb-highlight"
-          value={RECIPE_TABS[navigation.pathname] ? page : null}
+          value={['week', 'box', 'basket'].includes(page) ? page : null}
           options={[
             { value: 'week', label: 'This week', icon: <RecipeIcon name="week" /> },
             { value: 'box', label: 'Recipes', icon: <RecipeIcon name="box" /> },
             { value: 'basket', label: 'Basket', icon: <RecipeIcon name="basket" /> },
           ]}
           onValueChange={id => {
+            if (store.preview) return store.preview(id);
             const target = tabDestination(navigation, id);
             if (RECIPE_TABS[navigation.pathname]) navigation.push(target.url, target.as, { shallow: true, scroll: false });
             else navigation.push(target.as);
@@ -335,15 +336,19 @@ export function RecipeRow({ recipe: r, store, weekly = false, expanded = false }
   );
 }
 export default function Household({ page }) {
-  const router = useRouter();
   const assetsReady = useRecipeBoot();
-  const store = useHousehold(),
-    [query, setQuery] = useState(""),
+  const store = useHousehold();
+  return <HouseholdView page={page} store={store} assetsReady={assetsReady} />;
+}
+
+export function HouseholdView({ page, store, assetsReady = true }) {
+  const router = useRouter();
+  const [query, setQuery] = useState(""),
     [meal, setMeal] = useState(""),
     [cooked, setCooked] = useState(""),
     [attention,setAttention] = useState("");
   const tag = typeof router.query.tag === 'string' ? router.query.tag : '';
-  const setTag = value => { const target = tabDestination(router, 'box', value ? { tag: value } : {}); return router.push(target.url, target.as, { shallow: true, scroll: false }); };
+  const setTag = value => { if (store.preview) return store.preview('box', value); const target = tabDestination(router, 'box', value ? { tag: value } : {}); return router.push(target.url, target.as, { shallow: true, scroll: false }); };
   useEffect(()=>{setQuery('');setMeal('');setCooked('');setAttention(router.query.attention==='attention'?'attention':'');},[tag]);
   const { state } = store;
   if (!state || !assetsReady)
@@ -377,7 +382,7 @@ export default function Household({ page }) {
         </span>
       </div>
       {page==='week'&&<WeekActions store={store}/>}
-      {page==='box'&&<div className="attention-controls"><Button className={attention==='attention'?'primary':''} onClick={()=>{setAttention(attention?'':'attention');setQuery('');setMeal('');setCooked('');if(tag)router.push({pathname:'/recipes/box',query:{attention:attention?'':'attention'}},undefined,{shallow:true});}}>Needs attention · {state.recipes.filter(r=>recipeStatus(r,state)!=='Ready').length}</Button><GlassSelect aria-label="Import status" value={attention} onChange={e=>setAttention(e.target.value)}><option value="">All import states</option><option value="attention">Needs attention</option>{['Importing','Review','Needs ingredients','Ready'].map(v=><option key={v}>{v}</option>)}</GlassSelect></div>}
+      {page==='box'&&<div className="attention-controls"><Button className={attention==='attention'?'primary':''} onClick={()=>{setAttention(attention?'':'attention');setQuery('');setMeal('');setCooked('');if(tag && store.preview) store.preview('box'); else if(tag)router.push({pathname:'/recipes/box',query:{attention:attention?'':'attention'}},undefined,{shallow:true});}}>Needs attention · {state.recipes.filter(r=>recipeStatus(r,state)!=='Ready').length}</Button><GlassSelect aria-label="Import status" value={attention} onChange={e=>setAttention(e.target.value)}><option value="">All import states</option><option value="attention">Needs attention</option>{['Importing','Review','Needs ingredients','Ready'].map(v=><option key={v}>{v}</option>)}</GlassSelect></div>}
       {page === "box" ? (
         <GlassSurface className="recipe-filters">
           <label className="search-label">
@@ -701,7 +706,8 @@ function RecipeForm({ recipe, store }) {
       },
     });
     if (saved) {
-      window.location.assign(recipePath(id));
+      if (store.preview) store.preview('box');
+      else window.location.assign(recipePath(id));
     }
     setBusy(false);
     return saved;

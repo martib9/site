@@ -985,3 +985,8 @@ html[data-recipe-theme=dark] .recipes-app .recipe-tags .recipe-tag { background:
   .recipe-tabs .rb-highlight { outline:2px solid Highlight; }
   .recipes-app .rb-check canvas { visibility:hidden; }
 }
+
+.recipes-app.rb-login { overflow:auto; padding: 8vh 14px; }
+.rb-login .recipe-login { background:var(--pane); border:1px solid var(--rim); border-radius:32px; box-shadow:var(--shadow); padding:32px; }
+.rb-login .rb-select { max-width:190px; margin-top:20px; }
+.rb-login .recipe-login h1 { font: bold 40px/1.05 var(--display); letter-spacing:-.04em; }
