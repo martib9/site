@@ -162,7 +162,7 @@ export function useHousehold() {
       if (!response.ok) throw new Error(data.error || "Could not save.");
       adopt(data.state);
       setLastSynced(Date.now());
-      if(['delete','plan','clearBasket','startFresh','basket','shopWeek','cooked','weekCooked'].includes(action.type))setUndoId(full.actionId);
+      if(['applyWeekPlan','delete','plan','clearBasket','startFresh','basket','shopWeek','cooked','weekCooked'].includes(action.type))setUndoId(full.actionId);
       if(action.type==='undo')setUndoId(null);
       return true;
     } catch (e) {

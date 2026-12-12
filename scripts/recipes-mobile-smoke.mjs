@@ -1,0 +1,47 @@
+// Run against the local Next build using preview fixtures only.
+import {spawn} from 'node:child_process';
+import assert from 'node:assert/strict';
+import chromium from '@sparticuz/chromium';
+import puppeteer from 'puppeteer-core';
+
+const origin='http://127.0.0.1:3917';
+const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3917'],{
+  stdio:'inherit',env:{...process.env,VERCEL_ENV:'preview'}
+});
+let browser;
+try {
+  browser=await puppeteer.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
+  const page=await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request',req=>req.url().startsWith(origin+'/') && !req.url().includes('/api/') ? req.continue() : req.abort());
+  await page.emulateMediaFeatures([{name:'prefers-color-scheme',value:'dark'},{name:'prefers-reduced-motion',value:'reduce'}]);
+  page.setDefaultTimeout(10000);
+  const check=async stage=>{
+    const over=await page.evaluate(()=>[...document.querySelectorAll('.recipes-main,.recipes-header,.rb-planner,.week-actions > .recipes-actions,.recipe-tabs')].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(el=>[el.className,el.scrollWidth,el.clientWidth]));
+    assert.deepEqual(over,[],stage+' '+JSON.stringify(over));
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
+  };
+  for (const width of [320,390,430]) {
+    await page.setViewport({width,height:width===320?568:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+    await page.goto(origin+'/recipes-preview',{waitUntil:'domcontentloaded'});
+    await page.waitForSelector('html[data-recipe-theme="light"] .week-actions button.primary');
+    await check('week '+width);
+    await page.tap('.week-actions button.primary');
+    await page.waitForSelector('.rb-planner textarea');
+    await page.type('.rb-planner textarea','eggs');
+    await check('inputs '+width);
+    await page.tap('.rb-planner button.primary');
+    await page.waitForSelector('.rb-plan-pick');
+    await check('review '+width);
+    assert.equal(await page.$eval('.rb-plan-pick select',el=>el.value),'sample-3');
+    await page.tap('.rb-plan-pick button');
+    await page.waitForFunction(()=>document.querySelectorAll('.rb-plan-pick').length===2);
+    await page.tap('.rb-planner button.primary');
+    await page.waitForFunction(()=>document.querySelectorAll('.recipe-row').length===5);
+    await check('saved '+width);
+    console.log('Recipe Box phone flow passed at',width);
+  }
+} finally {
+  if(browser) await browser.close();
+  server.kill();
+}

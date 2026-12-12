@@ -2,8 +2,8 @@ import RecipeBoot, { useRecipeBoot } from './RecipeBoot';
 import useRecipeInstall from './PwaControls';
 import { GlassTabs } from './liquid-glass/glass-tabs';
 import { GlassActionButton } from './liquid-glass/glass-action-button';
-import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuLabel, GlassMenuItem,
-  GlassMenuGroup, GlassMenuSeparator, GlassMenuRadioGroup, GlassMenuRadioItem } from './liquid-glass/glass-menu';
+import { GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem,
+  GlassMenuSeparator } from './liquid-glass/glass-menu';
 import { Button, Check, Confirm } from './RecipeControls';
 import { RECIPE_TABS, tabDestination } from '../../lib/recipes/navigation.mjs';
 import GlassSelect from './GlassSelect';
@@ -32,7 +32,7 @@ const amount = (i) =>
 
 export function Shell({ children, page, store }) {
   const navigation = useRouter();
-  const [theme, changeTheme] = useRecipeTheme();
+  useRecipeTheme();
   const { installed, install, offline } = useRecipeInstall(!store.preview);
   const items = Children.toArray(children);
   const filters = items.find(child => child.props?.className === 'recipe-filters');
@@ -46,8 +46,8 @@ export function Shell({ children, page, store }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300;400;500;600&display=swap" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
+        <meta name="theme-color" content="#fbfbfc" />
+        <meta name="color-scheme" content="light" />
         <meta name="robots" content="noindex,nofollow" />
         <link rel="manifest" href="/recipes/manifest.webmanifest" />
         <link rel="apple-touch-icon" href="/recipes/icon-192.png" />
@@ -58,19 +58,10 @@ export function Shell({ children, page, store }) {
         </Link>
         <div className="recipes-actions">
           <GlassMenu>
-            <GlassMenuTrigger className="rb-settings" aria-label="Appearance and account settings">
+            <GlassMenuTrigger className="rb-settings" aria-label="Recipe Box settings">
               <RecipeIcon name="settings" />
             </GlassMenuTrigger>
             <GlassMenuContent className="rb-menu" align="end">
-              <GlassMenuGroup>
-                <GlassMenuLabel>Appearance</GlassMenuLabel>
-                <GlassMenuRadioGroup value={theme} onValueChange={changeTheme}>
-                  <GlassMenuRadioItem value="system">Device theme</GlassMenuRadioItem>
-                  <GlassMenuRadioItem value="light">Light</GlassMenuRadioItem>
-                  <GlassMenuRadioItem value="dark">Dark</GlassMenuRadioItem>
-                </GlassMenuRadioGroup>
-              </GlassMenuGroup>
-              <GlassMenuSeparator />
               {install ? <GlassMenuItem onSelect={install}>Install Recipe Box</GlassMenuItem>
                 : <p className="rb-install">{installed ? "Installed as an app" : "Install via Share → Add to Home Screen on iOS, or Install app in your browser menu."}</p>}
               <p className="rb-install">{offline ? "Ready for offline use" : "Offline pages prepare while connected"}</p>

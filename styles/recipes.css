@@ -526,24 +526,14 @@
 .recipes-app .theme-control select { max-width:140px; min-height:42px; }
 .recipes-app [hidden] { display:none !important; }
 @media(max-width:600px) { .recipes-header { flex-wrap:wrap; } .recipes-header .recipes-actions { flex-wrap:wrap; } .cooking-step { font-size:21px; } }
-html[data-recipe-theme=dark] .recipes-app {
- --ink:#f1f2f5; --green:#e4e6eb; --muted:#b5b8c1; --line:#393b43; background:#131418; color-scheme:dark;
-}
-html[data-recipe-theme=dark] .recipes-app button,
-html[data-recipe-theme=dark] .recipes-app input,
-html[data-recipe-theme=dark] .recipes-app select,
-html[data-recipe-theme=dark] .recipes-app textarea,
-html[data-recipe-theme=dark] .recipes-nav { background:#23242a; color:var(--ink); border-color:var(--line); }
-html[data-recipe-theme=dark] .recipes-app .primary { background:#e4e6eb; color:#191a1e; border-color:#e4e6eb; }
-html[data-recipe-theme=dark] .recipes-app .notice,
-html[data-recipe-theme=dark] .recipes-nav a[aria-current=page],
-html[data-recipe-theme=dark] .recipe-tags span { background:#2b2d34; color:var(--ink); }
-html[data-recipe-theme=dark] .recipes-app .recipe-tag { background:#30323a; color:#e8eaf0; border-color:#4b4e58; }
-html[data-recipe-theme=dark] .recipes-app .recipe-tag:hover { background:#3d404a; }
-html[data-recipe-theme=dark] .recipes-app .error,
-html[data-recipe-theme=dark] .recipes-app .danger { color:#ffa9a9; }
-html[data-recipe-theme=dark] .recipes-app .status-review,
-html[data-recipe-theme=dark] .recipes-app .status-needs-ingredients { color:#f6d19b; }
+
+
+
+
+
+
+
+
 
 /* Apple HIG material hierarchy: glass belongs to navigation, not recipe content.
    Web backdrop filtering is a progressive enhancement, not the native renderer. */
@@ -557,13 +547,7 @@ html[data-recipe-theme=dark] .recipes-app .status-needs-ingredients { color:#f6d
   padding-bottom: calc(108px + env(safe-area-inset-bottom));
   scroll-padding-top: 100px;
 }
-html[data-recipe-theme=dark] .recipes-app {
-  --surface: #1c1d22;
-  --glass: rgba(35, 36, 43, .48);
-  --glass-edge: rgba(255, 255, 255, .12);
-  --glass-shadow: 0 4px 24px rgba(0, 0, 0, .22), 0 0 0 1px rgba(0, 0, 0, .15);
-  --selection: rgba(225, 229, 245, .13);
-}
+
 .recipes-app .recipes-header {
   position: sticky;
   top: max(12px, env(safe-area-inset-top));
@@ -740,7 +724,7 @@ html .recipes-app .recipe-filters select {
   background: rgba(255,255,255,.6);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.2), 0 8px 32px rgba(25,30,40,.12);
 }
-html[data-recipe-theme=dark] .recipes-glass-layout .liquid-glass { background: rgba(30,32,39,.65); }
+
 .recipes-glass-layout .recipes-nav a[aria-current=page] {
   background: linear-gradient(145deg, rgba(255,255,255,.35), var(--selection));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 2px 8px rgba(20,25,35,.06);
@@ -777,12 +761,12 @@ html[data-recipe-theme=dark] .recipes-glass-layout .liquid-glass { background: r
 .recipe-glass-options button { border: 0; background: transparent; box-shadow: none; border-radius: 10px; }
 .recipe-glass-options button:hover, .recipe-glass-options button:focus-visible { background: rgba(120,130,150,.16); outline: 2px solid currentColor; outline-offset: -2px; }
 .recipe-glass-options button[aria-selected=true] { font-weight: 650; background: rgba(120,130,150,.12); }
-html[data-recipe-theme=dark] .recipe-glass-options { color: #f1f2f5; background: rgba(31,34,42,.8); border-color: rgba(255,255,255,.25); }
+
 .recipes-app .filter-selects .glass-select-trigger { background: transparent; border-color: transparent; box-shadow: none; padding-inline: 8px; }
 .recipes-app .theme-control .glass-select-trigger { min-width: 145px; }
 .recipes-app .attention-controls .glass-select-trigger { width: auto; }
 .recipes-app[data-glass-ready] > .recipes-nav { background: rgba(255,255,255,.08); }
-html[data-recipe-theme=dark] .recipes-app[data-glass-ready] > .recipes-nav { background: rgba(25,27,34,.1); }
+
 .recipes-glass-layout .recipes-nav a { transition: background .24s, box-shadow .24s, transform .24s; }
 .recipes-glass-layout .recipes-nav a:hover { transform: translateY(-2px); }
 .recipes-glass-layout .recipes-nav a:active { transform: scale(.95); }
@@ -791,7 +775,7 @@ html[data-recipe-theme=dark] .recipes-app[data-glass-ready] > .recipes-nav { bac
 @keyframes recipe-tab-enter { from { opacity: .25; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
 @keyframes recipe-glass-drop { 0% { opacity: 0; transform: translateY(-8px) scale(.96,.88); } 65% { opacity: 1; transform: translateY(2px) scaleY(1.02); } 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .recipe-tab-enter, .recipe-glass-options { animation: none; } .glass-select-chevron, .recipes-glass-layout .recipes-nav a { transition: none; } }
-@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .recipe-glass-options { background: #f5f7fb; backdrop-filter: none; } html[data-recipe-theme=dark] .recipe-glass-options { background: #1f222a; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .recipe-glass-options { background: #f5f7fb; backdrop-filter: none; }  }
 @media (forced-colors: active) { .recipe-glass-options, .recipe-glass-options button, .recipes-app .glass-select-trigger { background: Canvas; color: CanvasText; border: 1px solid ButtonText; } }
 
 /* Progressier-style layered gloss: lightweight startup glass needs no WebGL. */
@@ -839,17 +823,7 @@ html[data-recipe-theme=dark] .recipes-app[data-glass-ready] > .recipes-nav { bac
   -webkit-font-smoothing:antialiased;
   text-rendering:optimizeLegibility;
 }
-html[data-recipe-theme=dark] .recipes-app.recipes-glass-layout {
-  --paper:#08090a;
-  --ink:#f4f4f5;
-  --muted:#8e8f98;
-  --surface:#0d0e10;
-  --stage:#121315;
-  --soft:#131416;
-  --line:rgb(255 255 255 / 7.5%);
-  --rail:rgb(220 230 255 / 8%);
-  --selection:#27272a;
-}
+
 .recipes-app.recipes-glass-layout :focus-visible { outline:2px solid #2788f5; outline-offset:2px; }
 .recipes-app.recipes-glass-layout ::selection { background:rgb(50 145 255 / 25%); }
 .rb-menu,.rb-dialog,[data-glass-popup] { font-family:"Geist",ui-sans-serif,system-ui,sans-serif; }
@@ -1037,3 +1011,50 @@ html .recipes-app.recipes-glass-layout .recipe-tags .recipe-tag:hover { color:va
 .rb-login .recipe-login { background:var(--pane); border:1px solid var(--rim); border-radius:16px; box-shadow:none; padding:24px; }
 .rb-login .rb-select { max-width:190px; margin-top:20px; }
 .rb-login .recipe-login h1 { font:400 2.5rem/1.05 var(--display); letter-spacing:-.01em; }
+
+/* Phone first. Keep controls thumb-sized even with the software keyboard open. */
+.recipes-app, .rb-menu, .rb-dialog, [data-glass-popup] { color-scheme:light; }
+.recipes-app .week-actions > .recipes-actions[hidden] { display:none; }
+.recipes-app .week-actions > .recipes-actions:not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; width:100%;
+}
+.recipes-app .week-actions > .recipes-actions .primary { grid-column:1/-1; }
+.recipes-app .week-actions > .recipes-actions button {
+  min-height:44px; width:100%; min-width:0; padding-inline:8px;
+}
+.recipes-app .week-actions > .rb-planner {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:18px;
+  max-width:640px; margin:4px auto 0; min-width:0; width:100%; font-size:15px;
+}
+.recipes-app .rb-planner h2 { padding:0 0 14px; scroll-margin-top:calc(var(--bar) + 16px); }
+.recipes-app .rb-planner label { display:grid; gap:7px; min-width:0; font-size:14px; font-weight:550; }
+.recipes-app .rb-planner :is(textarea,select) {
+  display:block; font:400 16px/1.45 var(--sans); background:var(--soft); color:var(--ink);
+  padding:12px; min-height:46px; border:1px solid var(--line); border-radius:14px;
+  width:100%; min-width:0; max-width:100%; text-overflow:ellipsis; resize:vertical;
+}
+.recipes-app .rb-planner p { font-size:14px; line-height:1.55; margin:0; color:var(--muted); }
+.recipes-app .rb-planner p.error { color:#a32d2d; }
+.recipes-app .rb-planner button { min-height:46px; border-radius:24px; font-size:15px; }
+.recipes-app .rb-plan-sizes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.recipes-app .rb-plan-pick { display:grid; gap:8px; border-bottom:1px solid var(--line); padding-bottom:12px; }
+.recipes-app .rb-plan-pick label::first-letter { text-transform:uppercase; }
+.recipes-app .rb-plan-pick button { justify-self:start; background:none; border:none; color:#aa3026; padding-inline:0; }
+@media (max-width:767px) {
+  .recipes-app.recipes-glass-layout { --space:28px; }
+  .recipes-app.recipes-glass-layout .recipes-main :is(input:not([type=checkbox]),textarea,select),
+  .recipes-app.recipes-glass-layout .recipe-filters input { font-size:16px; }
+  .recipes-app .recipes-main .recipes-actions { flex-wrap:wrap; }
+  .recipes-app .recipes-main :is(.recipe-row,.recipe-row-body,.recipe-form,.recipe-details,.page-heading) { min-width:0; overflow-wrap:anywhere; }
+  .recipes-app .recipe-details { margin-inline:0; }
+  .recipes-app .week-columns .recipe-row-top:has(details[open]) { grid-template-columns:18px minmax(0,1fr); }
+  .recipes-app .week-columns .recipe-row-top:has(details[open]) .recipe-details { margin-left:-26px; }
+  .recipes-app .recipes-header button.rb-settings, .recipes-app .recipe-tabs :is([role=radio],[role=tab],button) { min-height:44px; }
+  .recipes-app .recipes-main .recipe-row summary { padding-block:10px; min-height:44px; }
+  .recipes-app .recipe-row summary:after { top:10px; }
+}
+@media (min-width:768px) {
+  .recipes-app .week-actions > .recipes-actions:not([hidden]) { display:flex; width:auto; }
+  .recipes-app .week-actions > .recipes-actions button { width:auto; padding-inline:18px; }
+  .recipes-app .week-actions > .rb-planner { padding:28px; }
+}

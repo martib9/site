@@ -18,7 +18,7 @@ function sample() {
       quantity: 150, unit: 'g', section: 'Other' }],
     steps: ['Prepare the ingredients.', 'Cook and serve.'], cooked: false, status: 'ready',
   }));
-  return { recipes, week: Object.fromEntries(recipes.map(r => [r.id, { mealType:r.mealType, servings:2 }])),
+  return { revision:0, recipes, week: Object.fromEntries(recipes.slice(0,3).map(r => [r.id, { mealType:r.mealType, servings:2 }])),
     basket: { 'sample-0':2, 'sample-2':2 }, checks:{}, products:{}, jobs:[], weekCooked:{}, staples:[], activity:[] };
 }
 
@@ -31,7 +31,7 @@ export default function SampleRecipes() {
   const store = { state, online:true, preview, agent:false, setActor:()=>{}, logout:()=>setState(sample()),
     act:async action => {
       const updated = applyAction(structuredClone(state), action);
-      setState(updated);
+      updated.revision++; setState(updated);
       return true;
     } };
   const selected = state.recipes.find(recipe => recipe.id === router.query.id);

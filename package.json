@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "build": "next build && if [ \"$VERCEL_GIT_COMMIT_REF\" = \"codex/recipe-box-liquid-ui\" ]; then npm run test:recipes-mobile; fi",
+    "start": "next start",
+    "test:recipes-mobile": "node scripts/recipes-mobile-smoke.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium": "152.0.0",

@@ -1,3 +1,4 @@
+import WeekPlanner from './WeekPlanner';
 import { Button, Check } from './RecipeControls';
 import {useState} from 'react';
 import Link from 'next/link';
@@ -8,8 +9,9 @@ export function WeekActions({store}){
  const candidates=shopCandidates(store.state);
  const openShop=()=>{setSelections(Object.fromEntries(candidates.filter(r=>r.ingredients.length).map(r=>[r.id,store.state.week[r.id].servings||2])));setMode('shop');};
  const submit=async()=>{setBusy(true);const ok=await store.act(mode==='shop'?{type:'shopWeek',selections:Object.entries(selections).map(([id,servings])=>({id,servings}))}:{type:'startFresh',keepUnfinished:keep,clearBasket:clear});if(ok)setMode('');setBusy(false);};
- return <div className="week-actions"><div className="recipes-actions wrap"><Button className="primary" onClick={openShop}>Shop this week</Button><Button onClick={()=>setMode('fresh')}>Start fresh</Button></div>
- {mode&&<section className="action-panel" aria-label={mode==='shop'?'Shopping preview':'Start fresh preview'}>
+ return <div className="week-actions"><div className="recipes-actions wrap" hidden={mode==='plan'}><Button className="primary" onClick={()=>setMode("plan")}>Plan week</Button><Button onClick={openShop}>Shop this week</Button><Button onClick={()=>setMode('fresh')}>Start fresh</Button></div>
+ {mode==="plan" && <WeekPlanner store={store} close={()=>setMode("")}/>}
+ {mode&&mode!=="plan"&&<section className="action-panel" aria-label={mode==='shop'?'Shopping preview':'Start fresh preview'}>
  <h2>{mode==='shop'?'Choose meals to shop for':'Start a fresh week'}</h2>
  {mode==='shop'?<><p>Unmade meals only. Existing basket recipes stay; selected recipes use these portions.</p>{candidates.length===0&&<p>No unmade meals are planned.</p>}{candidates.map(r=><div className="shop-selection" key={r.id}><Check label={r.name} disabled={!r.ingredients.length} checked={Object.hasOwn(selections,r.id)} onChange={e=>setSelections(old=>{const next={...old};if(e.target.checked)next[r.id]=store.state.week[r.id].servings||2;else delete next[r.id];return next;})}/>{r.ingredients.length?<input aria-label={`Shop portions for ${r.name}`} type="number" min="1" max="100" disabled={!Object.hasOwn(selections,r.id)} value={selections[r.id]||2} onChange={e=>setSelections({...selections,[r.id]:portions(e.target.value)})}/>:<Link href={recipePath(r.id)}>Add missing ingredients</Link>}</div>)}</>:<><p>{Object.keys(store.state.week).length} planned meals; {candidates.length} unfinished. Saved recipes and cooked history stay.</p><Check label={`Keep unfinished meals (${candidates.length})`} checked={keep} onChange={e=>setKeep(e.target.checked)}/><Check label="Also clear the basket" checked={clear} onChange={e=>setClear(e.target.checked)}/><p>The new plan will contain {keep?candidates.length:0} meals. Weekly checkmarks reset.</p></>}
  <div className="recipes-actions wrap"><Button className="primary" disabled={busy||!store.online||(mode==='shop'&&!Object.keys(selections).length)} onClick={submit}>{busy?'Saving…':mode==='shop'?'Add selected meals to basket':'Start fresh'}</Button><Button onClick={()=>setMode('')}>Cancel</Button></div></section>}

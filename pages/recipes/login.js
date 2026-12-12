@@ -1,5 +1,4 @@
 import { Button } from '../../components/recipes/RecipeControls';
-import GlassSelect from '../../components/recipes/GlassSelect';
 import { RecipeIcon } from '../../components/recipes/GlassSurface';
 import useRecipeTheme from '../../components/recipes/ThemeToggle';
 import { safeReturn } from '../../lib/recipes/experience.mjs';
@@ -15,7 +14,7 @@ export async function getServerSideProps({ req, res, query }) {
   return { props: { ready: authConfigured() && configured() } };
 }
 export default function Login({ ready }) {
-  const [theme, changeTheme] = useRecipeTheme();
+  useRecipeTheme();
   const router=useRouter();
   const [password, setPassword] = useState(""),
     [error, setError] = useState(""),
@@ -43,16 +42,13 @@ export default function Login({ ready }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cal+Sans&family=Geist:wght@300;400;500;600&display=swap" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090a" />
+        <meta name="theme-color" content="#fbfbfc" />
+        <meta name="color-scheme" content="light" />
         <title>Sign in · Martib Recipes</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
       <main className="recipe-login">
         <div className="recipes-brand"><RecipeIcon name="brand" /> Recipe Box</div>
-        <GlassSelect aria-label="Appearance" value={theme} onChange={event => changeTheme(event.target.value)}>
-          <option value="system">Device theme</option><option value="light">Light</option><option value="dark">Dark</option>
-        </GlassSelect>
         <h1>Your household kitchen.</h1>
         <p className="muted">Recipes worth saving. Meals worth making.</p>
         {ready ? (
