@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#312019">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23251816'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ff8b38'/%3E%3C/svg%3E">
+<title>Side B — Snow in Nicosia</title>
+  <script type="module" crossorigin src="/game-v2/assets/index-BkrzSen-.js"></script>
+  <link rel="stylesheet" crossorigin href="/game-v2/assets/index-Bb3qwSvI.css">
+</head>
+<body>
+<canvas id="shop" aria-label="Side B record shop"></canvas>
+<div id="vignette"></div>
+<div id="hud">
+ <div id="markers"></div>
+ <button class="glass" id="collection" aria-label="LP collection"><span class="disc"></span><span><b id="count">0 / 12</b>LPs played</span></button>
+ <div id="tools">
+   <button id="shopmenu" class="glass" aria-label="Shop menu"></button>
+   <button id="sound" class="glass round" aria-label="Mute music"></button>
+   <button id="pause" class="glass round" aria-label="Pause game"></button>
+ </div>
+ <div id="now" class="glass" hidden>
+   <button id="toggle" aria-label="Pause track"></button><button id="song"></button>
+   <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Track position">
+ </div>
+ <div id="guide" class="glass"><span id="arrows"></span>WASD<i></i><button id="action"><kbd>E</kbd> Browse</button><i></i><span id="mouse"></span>Look</div>
+ <div id="stick" class="mobile"><div></div></div>
+ <button id="browse" class="mobile glass"></button>
+ <div id="toast" class="glass" hidden role="status"></div>
+</div>
+<dialog id="modal">
+ <button id="close" aria-label="Close"></button>
+ <div id="contents"></div>
+</dialog>
+<div id="loading"><span class="disc"></span><strong>Side B</strong></div>
+</body></html>
