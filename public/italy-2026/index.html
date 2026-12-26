@@ -37,6 +37,8 @@ button { font: inherit }
   color: var(--accent); background: var(--paper); cursor: pointer; font-size: .875rem; font-weight: 700;
 }
 .overview-button { white-space: nowrap }
+.top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem }
+a.overview-button { display: inline-flex; align-items: center; text-decoration: none }
 .day-footer button:disabled { visibility: hidden }
 .daybar { position: sticky; z-index: 4; top: 0; padding: .45rem 0; margin-bottom: 1.2rem; background: var(--canvas); border-block: 1px solid var(--line) }
 .daybar-scroll { display: flex; gap: .28rem; overflow-x: auto; overscroll-behavior-inline: contain; padding: .2rem .15rem }
@@ -92,7 +94,7 @@ html:not(.js) .day { margin-top: 2rem }
 </head>
 <body>
 <div class="shell">
-  <header class="top"><div><div class="brand">OUR WINTER TRIP ✧</div><div class="trip-dates">29 DEC 2026 — 05 JAN 2027</div></div><button class="overview-button" type="button" data-overview>All days</button></header>
+  <header class="top"><div><div class="brand">OUR WINTER TRIP ✧</div><div class="trip-dates">29 DEC 2026 — 05 JAN 2027</div></div><div class="top-actions"><a class="overview-button" href="/italy-2026/food">Food &amp; Coffee</a><button class="overview-button" type="button" data-overview>All days</button></div></header>
   <div class="hero"><h1>Lake Como,<br>Lugano &amp; Milan</h1><p>4 friends · 2 dachshunds · 8 days 🐾</p><span class="little">A slow little winter adventure, together.</span></div>
   <nav class="daybar" aria-label="Choose a day"><div class="daybar-scroll" role="tablist" aria-label="Trip dates">
     <a class="date" href="#dec29" role="tab" aria-controls="dec29" aria-selected="false"><span>DEC</span><strong>29</strong></a><a class="date" href="#dec30" role="tab" aria-controls="dec30" aria-selected="false"><span>DEC</span><strong>30</strong></a><a class="date" href="#dec31" role="tab" aria-controls="dec31" aria-selected="false"><span>DEC</span><strong>31</strong></a><a class="date" href="#jan01" role="tab" aria-controls="jan01" aria-selected="false"><span>JAN</span><strong>01</strong></a><a class="date" href="#jan02" role="tab" aria-controls="jan02" aria-selected="false"><span>JAN</span><strong>02</strong></a><a class="date" href="#jan03" role="tab" aria-controls="jan03" aria-selected="false"><span>JAN</span><strong>03</strong></a><a class="date" href="#jan04" role="tab" aria-controls="jan04" aria-selected="false"><span>JAN</span><strong>04</strong></a><a class="date" href="#jan05" role="tab" aria-controls="jan05" aria-selected="false"><span>JAN</span><strong>05</strong></a>
