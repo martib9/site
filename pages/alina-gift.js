@@ -3,11 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 
 const cities = ['PARIS', 'ROME', 'VIENNA', 'ATHENS', 'LONDON', 'NAPLES', 'BUDAPEST', 'ANYWHERE'];
 
-function Flap({value}) {
-  const chars=value.padEnd(8,' ').slice(0,8).split('');
-  return <div className="flaps" aria-label={value}>{chars.map((char,i)=><span className="tile" key={i}><span key={char} className="letter" style={{animationDelay:i*12+'ms'}}>{char===' '?'\u00a0':char}</span></span>)}</div>;
-}
-
 export default function AlinaGift() {
  const [stage,setStage]=useState('ready');
  const [city,setCity]=useState('--------');
@@ -36,9 +31,9 @@ export default function AlinaGift() {
     <div className="heading"><span className="sub">A NEW YEAR'S DEPARTURE</span><h1>Alina,<br/>ready for takeoff?</h1></div>
     <section className="board" aria-label="Gift departure board">
      <div className="row"><span>PASSENGER</span><span className="flight">L × D 2027</span></div>
-     <Flap value="ALINA"/>
+     <div className="flaps" aria-label="ALINA">{'ALINA   '.split('').map((char,i)=><span className="tile" key={i}><span key={char} className="letter" style={{animationDelay:i*12+'ms'}}>{char===' '?'\u00a0':char}</span></span>)}</div>
      <div className="row destination-label"><span>DESTINATION</span><span>GATE 27</span></div>
-     <Flap value={city}/>
+     <div className="flaps" aria-label={city}>{city.padEnd(8,' ').slice(0,8).split('').map((char,i)=><span className="tile" key={i}><span key={char} className="letter" style={{animationDelay:i*12+'ms'}}>{char===' '?'\u00a0':char}</span></span>)}</div>
      <div className="status"><span>STATUS</span><strong aria-live="polite"><i/> {stage==='ready'?'AWAITING CHECK IN':stage==='boarding'?'CHECKING IN…':'CLEARED FOR TAKEOFF'}</strong></div>
     </section>
     {stage!=='gift'&&<div className="action"><button className="check-in" disabled={stage==='boarding'} onClick={start}>{stage==='ready'?'CHECK IN':'PREPARING YOUR DEPARTURE…'} <span aria-hidden="true">✈</span></button><p>Тебя ждёт небольшой сюрприз.</p></div>}
