@@ -8,7 +8,7 @@ const nextConfig = {
     '/api/recipes/{jobs,state,cron,telegram/webhook}': ['./node_modules/@sparticuz/chromium/bin/**'],
   },
   async rewrites() {
-    return [
+    return { beforeFiles: [{ source: '/alina-gift', destination: '/alina-gift-reveal.html' }], afterFiles: [
       { source: '/game', destination: '/game/index.html' },
       { source: '/game-v2', destination: '/game-v2/index.html' },
       { source: '/italy-2026', destination: '/italy-2026/index.html' },
@@ -16,7 +16,7 @@ const nextConfig = {
       { source: '/budget/', destination: '/budget/index.html' },
       { source: '/main/lera', destination: '/main/lera/index.html' },
       { source: '/main/lera/', destination: '/main/lera/index.html' }
-    ];
+    ], fallback: [] };
   }
 };
 module.exports = nextConfig;
