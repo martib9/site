@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191c20">
+  <base href="/panelka-game/">
+  <title>Панелька — конструктор домов</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="ui.js"></script>
+  <script type="module" src="game.js"></script>
+</head>
+<body>
+  <canvas id="city" tabindex="0" aria-label="Двор с панельным домом"></canvas>
+  <div id="viewport" aria-hidden="true"></div>
+  <header>
+    <h1>
+      <svg viewBox="0 0 34 36" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 34V8L21 2v32H1ZM24 3l9 5v26h-9ZM5 11h4v4H5zm8-2h4v4h-4zM5 19h4v4H5zm8-2h4v4h-4zM5 27h4v4H5zm8-2h4v4h-4z"/></svg>
+      <span>Панелька</span>
+    </h1>
+    <button id="mission" class="glass" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0"/></svg>Задания</button>
+  </header>
+  <div id="challenge" class="glass" hidden>
+    <div id="brief"></div>
+    <button id="check">Проверить</button>
+  </div>
+  <div class="camera glass" role="group" aria-label="Камера">
+    <button id="minus" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="plus" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="home" aria-label="Вернуть исходный вид" title="Вернуть исходный вид"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+  </div>
+  <main class="glass">
+    <div class="bar">
+      <div role="group" aria-label="Настройки дома">
+        <button data-tab="house" aria-pressed="true" aria-controls="house">Дом</button>
+        <button data-tab="facade" aria-pressed="false" aria-controls="facade">Фасад</button>
+        <button data-tab="yard" aria-pressed="false" aria-controls="yard">Двор</button>
+      </div>
+      <button id="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 2.4 8.4"/></svg></button>
+    </div>
+    <section id="house" aria-label="Дом">
+      <label class="line" for="type">Серия дома
+        <select id="type">
+          <option value="0">1-464</option><option value="1">121</option><option value="2">П-44</option>
+        </select>
+      </label>
+      <div class="slider"><label for="floors">Этажи</label><output for="floors">7</output>
+        <input type="range" id="floors" min="2" max="25" value="7">
+      </div>
+      <div class="slider"><label for="entrances">Подъезды</label><output for="entrances">3</output>
+        <input type="range" id="entrances" min="1" max="10" value="3">
+      </div>
+      <div class="slider"><label for="gap">Зазор между этажами</label><output for="gap">0 см</output>
+        <input type="range" id="gap" min="0" max="200" value="0">
+      </div>
+    </section>
+    <section id="facade" aria-label="Фасад" hidden>
+      <div class="swatches" role="group" aria-label="Цвет фасада"></div>
+      <div class="toggles">
+        <label>Магазин<input type="checkbox" id="shop"></label>
+        <label>Износ<input type="checkbox" id="worn" checked></label>
+      </div>
+      <div class="slider"><label for="open">Открыть подъезд</label><output for="open">Закрыты</output>
+        <input type="range" id="open" min="0" max="3" value="0">
+      </div>
+    </section>
+    <section id="yard" aria-label="Двор" hidden>
+      <label class="line">Ночь<input type="checkbox" id="night"></label>
+      <label class="line">Дождь<input type="checkbox" id="rain"></label>
+      <div class="slider"><label for="lights">Свет в окнах</label><output for="lights">55%</output>
+        <input type="range" id="lights" min="0" max="100" value="55">
+      </div>
+    </section>
+    <footer>
+      <button id="random" title="Случайный дом"><svg viewBox="0 0 24 24"><path d="M3 6h2q3 0 5 3l4 6q2 3 5 3h2l-3 3m3-3-3-3M3 18h2q2 0 4-2.5M15 8q2-2 4-2h2l-3-3m3 3-3 3"/></svg><span>Случайный дом</span></button>
+      <button id="save">Сохранить A</button>
+      <button id="compare" aria-pressed="false" disabled>Сравнить A/B</button>
+    </footer>
+  </main>
+  <div id="status" role="status" class="glass"></div>
+</body>
+</html>

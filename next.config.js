@@ -9,6 +9,7 @@ const nextConfig = {
   },
   async rewrites() {
     return { beforeFiles: [{ source: '/alina-gift', destination: '/alina-gift-reveal.html' }, { source: '/alina-gift/files/Alina-Wizz-Gift.pdf', destination: '/api/alina-gift/download?kind=pdf' }, { source: '/alina-gift/files/Alina-Wizz-Gift.pkpass', destination: '/api/alina-gift/download?kind=wallet' }], afterFiles: [
+      { source: '/panelka-game', destination: '/panelka-game/index.html' },
       { source: '/game', destination: '/game/index.html' },
       { source: '/game-v2', destination: '/game-v2/index.html' },
       { source: '/italy-2026', destination: '/italy-2026/index.html' },
