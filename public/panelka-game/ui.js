@@ -24,3 +24,20 @@ for (const tab of tabs) {
     }
   })
 }
+
+const help = document.getElementById('cameraHelp')
+const hints = document.getElementById('cameraHints')
+function showHints(visible) {
+  hints.hidden = !visible
+  help.setAttribute('aria-expanded', String(visible))
+}
+help.addEventListener('click', () => showHints(hints.hidden))
+document.addEventListener('pointerdown', event => {
+  if (!hints.hidden && !help.contains(event.target) && !hints.contains(event.target)) showHints(false)
+})
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !hints.hidden) {
+    showHints(false)
+    help.focus()
+  }
+})

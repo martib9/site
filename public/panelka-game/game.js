@@ -1,7 +1,7 @@
 import { createScene } from './scene.js';
 
 const defaults = {
-  floors: 7, entrances: 3, gap: 0, finish: 0, lights: 55,
+  floors: 7, entrances: 3, height: 300, finish: 0, lights: 55,
   night: false, rain: false, shop: false, worn: true, open: 0, type: 0
 };
 
@@ -24,10 +24,10 @@ const missions = [
     ]
   },
   {
-    brief: '12 этажей без зазора и износа, 4 подъезда. Откройте четвёртый.',
+    brief: '12 этажей по 300 см, без износа. Из 4 подъездов откройте четвёртый.',
     goals: [
       [s => s.floors === 12, 'Установите 12 этажей.'],
-      [s => s.gap === 0, 'Уберите зазор между этажами.'],
+      [s => s.height === 300, 'Установите высоту этажа 300 см.'],
       [s => !s.worn, 'Отключите износ фасада.'],
       [s => s.entrances === 4, 'Нужны 4 подъезда.'],
       [s => s.open === 4, 'Откройте четвёртый подъезд.']
@@ -37,6 +37,11 @@ const missions = [
 
 const byId = id => document.getElementById(id);
 const scene = createScene(byId('city'));
+if (document.documentElement.classList.contains('flat')) {
+  byId('type').options.length = 3;
+  byId('quality').closest('label').hidden = true;
+  byId('cameraHints').textContent = 'Режим 2D. Перетащите двор, чтобы сдвинуть вид. Измените масштаб двумя пальцами или колёсиком мыши.';
+}
 const fields = Object.keys(defaults).filter(key => key !== 'finish');
 const finishes = [...document.querySelectorAll('[data-finish]')];
 const outputs = [...document.querySelectorAll('output[for]')];
@@ -55,7 +60,7 @@ function notify(message) {
 }
 
 function display(key, value) {
-  if (key === 'gap') return value + ' см';
+  if (key === 'height') return value + ' см';
   if (key === 'lights') return value + '%';
   if (key === 'open' && !value) return 'Закрыты';
   return String(value);
@@ -96,9 +101,10 @@ function render() {
   byId('challenge').hidden = !missionActive;
   const brief = (stage + 1) + '/' + missions.length + ' · ' + missions[stage].brief;
   if (byId('brief').textContent !== brief) byId('brief').textContent = brief;
-  scene.update({ ...state });
+  scene.update({ ...state, quality: Number(byId('quality').value) });
 }
 
+byId('quality').addEventListener('change', render);
 for (const key of fields) {
   const field = byId(key);
   field.addEventListener(field.type === 'range' ? 'input' : 'change', () => {
@@ -169,9 +175,9 @@ function pick(count) {
 byId('random').addEventListener('click', () => {
   const entrances = 1 + pick(10);
   draft = {
-    floors: 2 + pick(24), entrances, gap: 0, finish: pick(finishes.length),
+    floors: 2 + pick(24), entrances, height: 250 + 5 * pick(31), finish: pick(finishes.length),
     lights: 5 * pick(21), night: !!pick(2), rain: !!pick(2), shop: !!pick(2),
-    worn: !!pick(2), open: pick(entrances + 1), type: pick(3)
+    worn: !!pick(2), open: pick(entrances + 1), type: pick(byId('type').options.length)
   };
   render();
 });

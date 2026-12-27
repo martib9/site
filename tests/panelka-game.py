@@ -1,6 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import sys, traceback, shutil
+import sys, traceback, shutil, math, json, os
 from PIL import Image, ImageChops, ImageStat
 from io import BytesIO
 url=sys.argv[1]
@@ -9,7 +9,7 @@ folder.mkdir(exist_ok=True)
 cases={'desktop':(1440,900),'iphone13':(390,844),'se':(320,568),'max':(430,932),'laptop':(1024,650)}
 def check(p,name,w,h):
  mobile=name not in ('desktop','laptop')
- p.set_default_timeout(4500)
+ p.set_default_timeout(15000)
  errors=[]; warnings=[]
  p.on('console',lambda msg: (errors.append(msg.text) if msg.type=='error' else warnings.append(msg.text) if msg.type=='warning' else None))
  p.on('pageerror',lambda err:errors.append(str(err)))
@@ -136,6 +136,10 @@ def check(p,name,w,h):
   tab('yard')
   click('#night')
   click('#rain')
+  if not mobile:
+   setrange('#lights',64)
+   click('#check')
+   assert '2/3' in p.locator('#brief').inner_text()
   setrange('#lights',65)
   shot('rain')
   click('#check')
@@ -146,6 +150,12 @@ def check(p,name,w,h):
   tab('facade')
   click('#worn')
   setrange('#open',4)
+  if not mobile:
+   tab('house')
+   setrange('#height',305)
+   click('#check')
+   assert '300' in p.locator('#status').inner_text()
+   setrange('#height',300)
   shot('mission')
   click('#check')
   assert not p.locator('#challenge').is_visible() and 'три' in p.locator('#status').inner_text()
@@ -153,13 +163,75 @@ def check(p,name,w,h):
   tab('house')
   setrange('#entrances',1)
   assert state()['open']=='1'
-  setrange('#gap',200)
-  shot('gap')
+  setrange('#height',400)
+  shot('tall')
   click('#reset')
   assert state()==initial
   p.reload()
   p.wait_for_timeout(450)
   assert p.locator('#floors').is_visible()
+  assert not p.locator('html.flat').count()
+  p.goto(url+'?profile',timeout=60000)
+  p.wait_for_selector('#city[data-profile]')
+  def profile():
+   return json.loads(p.locator('#city').get_attribute('data-profile'))
+  p.wait_for_timeout(2250)
+  first=profile()
+  p.wait_for_timeout(160)
+  second=profile()
+  print("day",first)
+  dx=second['x']-first['x']
+  assert dx and abs(math.remainder(second['angle']-first['angle']+dx/.32,math.tau))<1e-4
+  if mobile:
+   p.evaluate("""() => {
+    const city=document.querySelector('#city')
+    function point(type,id,x){city.dispatchEvent(new PointerEvent('pointer'+type,{pointerType:'touch',pointerId:id,clientX:x,clientY:180}))}
+    point('down',1,90);point('move',1,170);point('cancel',1,170)
+    point('down',2,100);point('down',3,200);point('move',3,260)
+    point('up',2,100);point('up',3,260)
+   }""")
+   p.wait_for_timeout(300)
+   assert profile()['yaw']!=first['yaw'] and profile()['distance']<first['distance']
+   click('#home')
+  else:
+   crops=[]
+   click('#minus')
+   p.wait_for_timeout(300)
+   first=profile()
+   for cm in [250,400]:
+    setrange('#height',cm)
+    shot(str(cm))
+    crops.append(region())
+    assert profile()['height']==7*cm/100 and profile()['distance']==first['distance']
+   combined=Image.new('RGB',(2*crops[0].width,crops[0].height))
+   for i,im in enumerate(crops):combined.paste(im,(i*im.width,0))
+   combined.save(folder/'height.png')
+   for i in range(10):
+    p.select_option('#type',str(i))
+    shot('series-'+str(i))
+   setrange('#floors',25)
+   setrange('#entrances',10)
+   click('#home')
+   shot('max')
+   assert profile()['height']==100
+   click('#reset')
+  tab('yard')
+  click('#night')
+  click('#rain')
+  p.wait_for_timeout(2700)
+  print('wet',profile())
+  shot('wet')
+  p.select_option('#quality','2')
+  p.wait_for_function("JSON.parse(document.querySelector('#city').dataset.profile).quality===2")
+  click('#reset')
+  assert state()['quality']=='2'
+  p.add_init_script("""const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(name,...args){return name==='webgl2'?null:original.call(this,name,...args)}""")
+  p.goto(url,timeout=60000)
+  p.wait_for_selector('html.flat',state='attached')
+  assert p.locator('#type option').count()==3
+  click('#plus')
+  shot('fallback')
   assert not errors,errors
  finally:
   print('errors',errors,'warnings',warnings[:4])
@@ -169,7 +241,7 @@ with sync_playwright() as pw:
  for name,(w,h) in cases.items():
   if len(sys.argv)>3 and name not in sys.argv[3:]: continue
   mobile=name not in ('desktop','laptop')
-  b=pw.webkit.launch() if mobile else pw.chromium.launch(executable_path=shutil.which("chromium"))
+  b=pw.webkit.launch() if mobile else pw.chromium.launch(channel=os.getenv("PANELKA_BROWSER"),executable_path=shutil.which("chromium"))
   opts=dict(pw.devices['iPhone 13']) if mobile else {}
   opts.update(viewport=dict(width=w,height=h),screen=dict(width=w,height=h),reduced_motion='reduce')
   p=b.new_page(**opts)

@@ -18,7 +18,7 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
-[hidden], #status:empty { display: none }
+[hidden], .line[hidden], #status:empty { display: none }
 button, select, input {
   color: inherit;
   font: inherit;
@@ -81,6 +81,20 @@ h1 svg { width: 34px; height: 36px; color: var(--accent); stroke: none; filter: 
 #check { padding: 0 12px; font-size: 14px }
 .camera { left: 28px; bottom: var(--pad); display: flex; padding: 2px; border-radius: 14px }
 .camera button, #reset { width: 44px }
+#cameraHints {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  width: min(276px, 100vw - 32px);
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.touch { display: none }
+@media (pointer:coarse) {
+  .mouse { display: none }
+  .touch { display: block }
+}
 #home { margin-left: 3px; box-shadow: -3px 0 0 -2px var(--line) }
 main {
   width: 344px;
@@ -107,6 +121,7 @@ select {
   font-size: 16px;
   font-weight: 600;
 }
+#quality { width: 144px }
 option { background: #2a2b30 }
 .slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline }
 output { color: var(--tint); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums }
@@ -141,8 +156,8 @@ footer button { background: #ffffff12; font-size: 14px }
 #status {
   pointer-events: none;
   bottom: var(--pad);
-  left: 184px;
-  max-width: calc(100vw - 580px);
+  left: 228px;
+  max-width: calc(100vw - 624px);
   padding: 12px 16px;
   font-size: 14px;
 }
@@ -185,7 +200,7 @@ footer button { background: #ffffff12; font-size: 14px }
   #random span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
   footer button { font-size: 13px }
   .camera { left: 10px; bottom: calc(268px + var(--pad)) }
-  #status { left: auto; right: 10px; bottom: calc(268px + var(--pad)); max-width: calc(100vw - 167px); font-size: 13px; padding: 8px }
+  #status { left: auto; right: 10px; bottom: calc(268px + var(--pad)); max-width: calc(100vw - 211px); font-size: 13px; padding: 8px }
   #viewport { inset: calc(var(--top) + 56px) 10px calc(264px + var(--pad)) }
 }
 @media (max-height: 570px) and (min-width: 540px) {

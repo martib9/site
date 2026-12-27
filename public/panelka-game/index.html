@@ -12,7 +12,7 @@
   <script type="module" src="game.js"></script>
 </head>
 <body>
-  <canvas id="city" tabindex="0" aria-label="Двор с панельным домом"></canvas>
+  <canvas id="city" tabindex="0" aria-label="Двор с панельным домом" aria-describedby="cameraHints"></canvas>
   <div id="viewport" aria-hidden="true"></div>
   <header>
     <h1>
@@ -29,6 +29,13 @@
     <button id="minus" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button id="plus" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
     <button id="home" aria-label="Вернуть исходный вид" title="Вернуть исходный вид"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    <button id="cameraHelp" aria-label="Управление камерой" title="Управление камерой" aria-expanded="false" aria-controls="cameraHints">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3h.01"/></svg>
+    </button>
+    <div id="cameraHints" class="glass" hidden>
+      <span class="mouse">Вращайте вид левой кнопкой мыши, сдвигайте правой. Колесо меняет масштаб. Дважды щёлкните по детали, чтобы рассмотреть её. Когда выбран двор, стрелки вращают вид, а Shift со стрелками сдвигает его.</span>
+      <span class="touch">Вращайте вид одним пальцем, сдвигайте двумя. Разведите пальцы, чтобы приблизить дом.</span>
+    </div>
   </div>
   <main class="glass">
     <div class="bar">
@@ -42,7 +49,16 @@
     <section id="house" aria-label="Дом">
       <label class="line" for="type">Серия дома
         <select id="type">
-          <option value="0">1-464</option><option value="1">121</option><option value="2">П-44</option>
+          <option value="0">1-464</option>
+          <option value="1">121</option>
+          <option value="2">П-44</option>
+          <option value="3">II-68</option>
+          <option value="4">1-515</option>
+          <option value="5">П-3</option>
+          <option value="6">КОПЭ</option>
+          <option value="7">II-49</option>
+          <option value="8">П-46</option>
+          <option value="9">П-44Т</option>
         </select>
       </label>
       <div class="slider"><label for="floors">Этажи</label><output for="floors">7</output>
@@ -51,8 +67,8 @@
       <div class="slider"><label for="entrances">Подъезды</label><output for="entrances">3</output>
         <input type="range" id="entrances" min="1" max="10" value="3">
       </div>
-      <div class="slider"><label for="gap">Зазор между этажами</label><output for="gap">0 см</output>
-        <input type="range" id="gap" min="0" max="200" value="0">
+      <div class="slider"><label for="height">Высота этажа</label><output for="height">300 см</output>
+        <input type="range" id="height" min="250" max="400" step="5" value="300">
       </div>
     </section>
     <section id="facade" aria-label="Фасад" hidden>
@@ -66,6 +82,14 @@
       </div>
     </section>
     <section id="yard" aria-label="Двор" hidden>
+      <label class="line" for="quality">Графика
+        <select id="quality">
+          <option value="0">Авто</option>
+          <option value="1">Экономная</option>
+          <option value="2">Средняя</option>
+          <option value="3">Высокая</option>
+        </select>
+      </label>
       <label class="line">Ночь<input type="checkbox" id="night"></label>
       <label class="line">Дождь<input type="checkbox" id="rain"></label>
       <div class="slider"><label for="lights">Свет в окнах</label><output for="lights">55%</output>
