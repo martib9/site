@@ -21,7 +21,7 @@ Build a familiar apartment block, then see how the same courtyard feels when the
 | --- | --- | --- |
 | Дом | 10 series, 2–25 floors, 1–10 entrances, storey height 250–400 cm in 5 cm steps | 1-464, 7 floors, 3 entrances, 300 cm |
 | Фасад | One of 15 finishes, optional shop and wear, one open entrance by number or 0 for all closed | Ivory, no shop, wear on, all closed |
-| Двор | Night and rain independently on or off, window lighting 0–100%, graphics quality | Dry daytime, 55%, automatic quality |
+| Двор | Summer or autumn, night and rain independently on or off, window lighting 0–100%, graphics quality | Autumn, dry daytime, 55%, automatic quality |
 
 ### Storey height
 
@@ -82,17 +82,17 @@ Choose **Двор → Графика** for automatic, economy, balanced or high 
 
 Reflections, contact shading and room lighting are WebGL approximations. The design has no hardware ray tracing requirement. If WebGL is unavailable, the 2D fallback keeps the first three series, pan and zoom, height adjustments and all three briefs. The graphics selector and orbit controls apply only to the 3D version.
 
-## Five visual proposals for a future pass
+## Neighbourhood and courtyard
 
-These are separate from the current release.
+The 3D district has 194 neighbouring apartment blocks. Twelve flank the street and 182 form rows of slabs and perpendicular wings on either side. Neighbours use repeated facade textures, roof structures and separate lit window masks. The renderer omits blocks behind the camera or in the way of the selected building. A block can disappear or return when an orbit crosses that boundary. The 2D fallback retains the earlier streetscape.
 
-| Proposal | Example | Performance tradeoff |
+| Detail | Where to look | Rendering approach |
 | --- | --- | --- |
-| End-wall mosaics | A cobalt and ochre ceramic sun spanning the blank end of a nine-storey slab | One shared texture atlas adds download and texture memory. A close-up normal map would cost an extra texture sample. |
-| Courtyard play equipment | A faded steel climbing arch, chipped plank swing and tractor-tyre edging around a sandpit | Instanced tubes keep draw calls low. Detailed chains need extra vertices, so switch to simple rods at distance. |
-| Transit wires | Sagging trolleybus lines crossing above the street, with small porcelain insulators | Curves cost few triangles. Thin wires can shimmer on phones, so fade them before they become subpixel. |
-| Seasonal planting | Replace summer foliage with yellow birch leaves and drifts beneath trees in October | Reuse the tree meshes and swap palettes. Transparent leaf piles add overdraw, so bake them into ground colour on mobile. |
-| Passing flocks | A loose group of pigeons lifts from a parapet and banks across the skyline | Animate a single instanced wing mesh in the vertex shader. On economy mode use a distant silhouette and omit individual bird shadows. |
+| Ceramic mosaics | Orbit to either end wall for a tiled sunburst above the house number. | One generated tile pattern is shared by the two ends. |
+| Play area | Across the road are a climbing arch, two swings, a tyre-edged sandpit and benches. | Repeated steel tubes, boards and tyres share three geometry batches. |
+| Trolleybus lines | Four wires sag between poles over the street. Insulators connect them to the cross wires. | Economical mode uses six segments per span. Lines fade at a distance. |
+| Seasonal planting | Select **Двор → Время года** and switch between **Осень** and **Лето**. A/B stores each season. | Autumn adds a batch of leaf patches under the trees. Summer skips this pass. |
+| Pigeons | Watch the flock lift from the roof and circle the courtyard. | Two batches animate the bodies and wings of 17 birds, reduced to nine on economy. |
 
 ## QA acceptance scenarios
 
@@ -102,6 +102,8 @@ These are test cases. Record actual browser, viewport, device or emulation, scre
 | --- | --- |
 | Open the exact route directly, then reload locally and after deployment | Scene and controls load without failed resources or uncaught errors. Existing /game and /game-v2 remain unchanged. |
 | Try 2 floors with 1 entrance, then 25 floors with 10 entrances and 400 cm storey height | Readouts match input. Restoring the camera frames each building. |
+| Save autumn, select summer, compare and switch back | Orange foliage and leaf patches return in A. Green trees remain in B. |
+| Orbit past both end walls, then look down across the street | Both mosaics, overhead wires and playground are visible. The main block stays in view as nearer buildings drop out. |
 | Switch through all ten series with the same finish and angle | Roof, balcony layout or footprint changes match the guide. |
 | Compare the two height examples above from the front and at an angle | The storeys stretch continuously with no exposed sky between them. |
 | Follow a car from the side in successive frames | Wheel spokes turn as the car moves. The two lanes carry traffic in opposite directions. |

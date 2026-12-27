@@ -81,6 +81,7 @@ export function createScene(canvas) {
       const p=new T.Vector3(x,y,z).sub(target).applyQuaternion(inverse);
       distance=Math.max(distance,p.z+f*Math.max(Math.abs(p.x)/(.456*box.w),Math.abs(p.y)/(.44*box.h)));
     }
+    if(!mobile)distance*=1.09;
     place();
   }
   function layout(){
@@ -105,7 +106,7 @@ export function createScene(canvas) {
       state=s;
       return;
     }
-    const surroundings=changed('night','rain','type','entrances','quality');
+    const surroundings=changed('night','rain','season','type','entrances','quality');
     const framing=changed('floors','entrances','type','quality');
     remove(block);
     block=building(s);
@@ -203,7 +204,7 @@ export function createScene(canvas) {
     elapsed+=Math.min(.1,(now-last)/1000);
     last=now;
     road.userData.tick(elapsed);
-    city.userData.tick(camera,elapsed);
+    city.userData.tick(camera,elapsed,block.userData.height);
     world.fog.density=(state.rain?.007:.0048)*Math.min(1,70/distance);
     renderer.info.reset();
     renderer.render(world,camera);
@@ -213,7 +214,7 @@ export function createScene(canvas) {
       const car=road.userData.car;
       canvas.dataset.profile=JSON.stringify({fps,quality:state.quality,calls:renderer.info.render.calls,
         triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,
-        ...block.userData,yaw,pitch,distance,x:car.position.x,angle:car.userData.wheel.rotation.z,reflection:!!water});
+        ...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,x:car.position.x,angle:car.userData.wheel.rotation.z,reflection:!!water});
     }
   }
   requestAnimationFrame(frame);

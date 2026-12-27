@@ -1,3 +1,5 @@
+import { neighbourhood } from './neighbourhood.js';
+import { courtyard } from './courtyard.js';
 import * as T from './three.js';
 
 // The skyline, clouds, paving and vegetation use the same seeded textures on every visit.
@@ -31,7 +33,7 @@ function terrain(c,rand) {
   }
 }
 
-function tree(c,r) {
+function tree(c,r,autumn) {
   function branch(x,y,angle,length,n) {
     const a=x+Math.sin(angle)*length,b=y-Math.cos(angle)*length;
     c.lineWidth=Math.max(.85,n*n*.34);
@@ -46,31 +48,13 @@ function tree(c,r) {
       for(let j=0;j<90;j++){
         const dx=(r()+r()-1)*49,dy=(r()+r()-1)*43;
         const light=18+15*r()-dy*.45-dx*.13;
-        c.fillStyle='hsl('+(52+r()*24)+',30%,'+light+'%)';
+        c.fillStyle=autumn?'hsl('+(19+r()*32)+',68%,'+(light+9)+'%)':'hsl('+(58+r()*32)+',35%,'+light+'%)';
         c.beginPath();c.ellipse(a+dx,b+dy,1+r()*5,1+r()*4,r()*3,0,Math.PI*2);c.fill();
       }
     }
   }
   c.translate(256,512);c.scale(.67,.83);c.translate(-256,-512);
   branch(256,512,.014,113,7);
-}
-
-function skyline(night) {
-  return paint(512,(c,r)=>{
-    for(let i=0;i<16;i++)for(let j=0;j<16;j++){
-      const x=32*i,y=32*j;
-      c.fillStyle='hsl(39,9%,'+(51+r()*13)+'%)';
-      c.fillRect(x,y,31,31);
-      c.fillStyle=night && r()<.32 ? ['#ffca7e','#eddaba','#bc8752'][Math.floor(r()*3)] : '#303743';
-      c.fillRect(x+6,y+6,19,17);
-      c.fillStyle='#696a64';
-      c.fillRect(x+13,y+6,2,17);
-      if(i%4===0){
-        c.fillStyle='#4a4b49';c.fillRect(x,y+21,32,11);
-        c.fillStyle='#85817a';c.fillRect(x,y+21,32,7);
-      }
-    }
-  },1,night);
 }
 
 function sky(night,rain,fog) {
@@ -103,8 +87,9 @@ function sky(night,rain,fog) {
   }));
 }
 
-export function district({night,rain,quality},width,depth,fog) {
+export function district({night,rain,quality,season},width,depth,fog) {
   const group=new T.Group(), rand=randomSource(992);
+  const autumn=season===1;
   const dome=sky(night,rain,fog);
   group.add(dome);
   const patch=(w,h,x,y,z,material)=>{
@@ -131,42 +116,30 @@ export function district({night,rain,quality},width,depth,fog) {
       gl_FragColor=vec4(.025,.025,.04,.68*exp(-1.28*dist));}`
   }));
   contact.receiveShadow=false;
-  const windows=skyline(night);
-  const wall=new T.MeshLambertMaterial({map:windows,emissiveMap:windows,emissive:night?0x999999:0});
-  // Keep the surrounding blocks at a consistent storey scale.
-  wall.onBeforeCompile=shader=>{
-    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
-      #include <uv_vertex>
-      float span=abs(normal.x)>.5?length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
-      vMapUv*=floor(vec2(span,length(instanceMatrix[1].xyz))/3.)/16.;
-      vMapUv.x+=floor(instanceMatrix[3].x)/16.;
-      #ifdef USE_EMISSIVEMAP
-        vEmissiveMapUv=vMapUv;
-      #endif
-    `);
-  };
-  const roof=new T.MeshLambertMaterial({color:0x5e5954});
-  const blocks=new T.InstancedMesh(new T.BoxGeometry(),[wall,wall,roof,roof,wall,wall],70);
+  const updateBlocks=neighbourhood(group,width,depth,night,randomSource(794));
+  const animate=courtyard(group,width,depth,quality,autumn,randomSource(73));
   const obj=new T.Object3D();
-  for(let i=0;i<70;i++){
-    const angle=i*2.4,radius=135+rand()*200+width*.76;
-    const h=18+rand()*41;
-    obj.position.set(Math.sin(angle)*radius,h/2,Math.cos(angle)*radius);
-    obj.scale.set(30+rand()*38,h,14+rand()*12);
-    obj.rotation.y=i%2*Math.PI/2;obj.updateMatrix();
-    blocks.setMatrixAt(i,obj.matrix);
-    blocks.setColorAt(i,new T.Color().setHSL(rand()*.14,.12,.58+rand()*.36));
-  }
-  group.add(blocks);
+  const leafPiles=autumn && new T.InstancedMesh(new T.PlaneGeometry(1,1),
+    new T.MeshLambertMaterial({alphaTest:.4,map:paint(256,(c,r)=>{
+      for(let i=0;i<2400;i++){
+        c.fillStyle='hsl('+(19+33*r())+',64%,'+(24+r()*28)+'%)';
+        c.beginPath();c.ellipse(128+(r()+r()-1)*124,128+(r()+r()-1)*124,4,2,r()*3,0,Math.PI*2);c.fill();
+      }
+    })}),130);
+  if(leafPiles)group.add(leafPiles);
   const trees=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({
-    map:paint(512,tree),alphaTest:.42,side:T.DoubleSide,emissive:night?0x030403:0x111305
+    map:paint(512,(c,r)=>tree(c,r,autumn),1,season),alphaTest:.42,side:T.DoubleSide,emissive:night?0x030403:0x111305
   }),260);
   for(let i=0;i<130;i++){
     let x=(rand()-.5)*(width+170);
-    const z=i<8?(i%2?1:-1)*3:i<65?-depth/2-7-rand()*45:depth/2+17+rand()*64;
+    let z=i<8?(i%2?1:-1)*(2+i%4):i<65?-depth/2-7-rand()*45:depth/2+17+rand()*64;
     if(i>=65 && Math.abs(x-z*.53)<width*.58+8) x+=Math.sign(x-z*.53)*(width*.63+14);
+    if(i>=8 && Math.abs(z)>depth/2+26) z=Math.sign(z)*(depth/2+17+rand()*8);
+    if(i>=8 && z>0 && Math.abs(x)<13)x+=x<0?-17:17;
     const h=5+rand()*8;
-    obj.position.set(i<8?(i<4?-1:1)*(width/2+5+i*2):x,h/2-.05,z);
+    obj.position.set(i<8?(i<4?-1:1)*(width/2+4+(i%2)*2):x,h/2-.05,z);
+    if(leafPiles)leafPiles.setMatrixAt(i,new T.Matrix4().makeRotationX(-Math.PI/2)
+      .scale(new T.Vector3(5,5,1)).setPosition(obj.position.x,-.012,z));
     obj.scale.set(h*(.95+rand()*.4),h,1);
     const a=rand()*Math.PI;
     for(let j=0;j<2;j++){
@@ -189,7 +162,9 @@ export function district({night,rain,quality},width,depth,fog) {
       new T.LineBasicMaterial({color:0xd9eaff,transparent:true,opacity:.23,depthWrite:false}));
     group.add(drops);
   }
-  group.userData.tick=(camera,t)=>{
+  group.userData.tick=(camera,t,height)=>{
+    updateBlocks(camera);
+    animate(camera,t,height);
     dome.position.copy(camera.position);
     if(drops) drops.position.set(camera.position.x,camera.position.y-20-(t*15%9),camera.position.z);
   };

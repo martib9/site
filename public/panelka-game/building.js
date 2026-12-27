@@ -343,6 +343,21 @@ export function building(s) {
     }
   }
 
+  // Glazed ceramic tesserae form a sunburst between the end-wall windows.
+  const mosaic=paint('sunburst',384,768,c=>{
+    c.fillStyle='#504b40';c.fillRect(0,0,384,768);
+    for(let i=0;i<48;i++)for(let j=0;j<96;j++){
+      const x=i-24,y=j-33,r=Math.hypot(x,y);
+      const ray=Math.floor((Math.atan2(y,x)+Math.PI)*10/Math.PI);
+      const band=j>63+7*Math.sin(i/9);
+      let color=r<12?'#ed9f40':r<14?'#f7dab1':ray%2?'#1f516b':'#367e8e';
+      if(band)color=['#e6bf82','#ab4c33','#23475e'][Math.floor((j+7*Math.cos(i/8))/6)%3];
+      c.fillStyle=color;c.fillRect(i*8,j*8,7.5,7.5);
+      c.fillStyle=hash(i+48*j)>.5?'#ffffff21':'#18121b21';
+      c.fillRect(i*8,j*8,7,7);
+    }
+  });
+  materials.mosaic=new THREE.MeshLambertMaterial({map:mosaic});
   for (const dir of [1,-1]) {
     angle = dir * Math.PI/2;
     ox = dir * width/2;
@@ -358,7 +373,10 @@ export function building(s) {
         if (k === 0 || k === 3) pane(x, f * 3 + 1.61, .012, 1.58, 1.59, seed);
       }
     }
-    sign('block', 0, top - 4.3, .044, 2.09, 1.07, '24', '#204159', '#fdfbf4');
+    const muralHeight=Math.min(top-3.1,10);
+    const muralWidth=Math.min(length*.46,muralHeight*.55);
+    put('mosaic',0,top*.5+.65,.035,muralWidth,muralHeight,0,0xffffff);
+    sign('block', 0, top*.5-muralHeight*.5-.13, .044, 2.09, 1.07, '24', '#204159', '#fdfbf4');
   }
 
   angle = ox = oz = 0;

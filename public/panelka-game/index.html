@@ -90,8 +90,16 @@
           <option value="3">Высокая</option>
         </select>
       </label>
-      <label class="line">Ночь<input type="checkbox" id="night"></label>
-      <label class="line">Дождь<input type="checkbox" id="rain"></label>
+      <label class="line" for="season">Время года
+        <select id="season">
+          <option value="0">Лето</option>
+          <option value="1" selected>Осень</option>
+        </select>
+      </label>
+      <div class="toggles">
+        <label>Ночь<input type="checkbox" id="night"></label>
+        <label>Дождь<input type="checkbox" id="rain"></label>
+      </div>
       <div class="slider"><label for="lights">Свет в окнах</label><output for="lights">55%</output>
         <input type="range" id="lights" min="0" max="100" value="55">
       </div>

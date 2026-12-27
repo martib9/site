@@ -121,7 +121,7 @@ select {
   font-size: 16px;
   font-weight: 600;
 }
-#quality { width: 144px }
+#quality, #season { width: 144px }
 option { background: #2a2b30 }
 .slider { display: grid; grid-template-columns: 1fr auto; align-items: baseline }
 output { color: var(--tint); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums }

@@ -180,6 +180,18 @@ def check(p,name,w,h):
   p.wait_for_timeout(160)
   second=profile()
   print("day",first)
+  assert first['neighbours']>70 and first['season']==1
+  tab('yard')
+  click('#save')
+  p.select_option('#season','0')
+  p.wait_for_function("JSON.parse(document.querySelector('#city').dataset.profile).season===0")
+  shot('summer')
+  click('#compare')
+  assert p.locator('#season').is_disabled() and state()['season']=='1'
+  click('#compare')
+  assert state()['season']=='0'
+  click('#reset')
+  p.wait_for_function("JSON.parse(document.querySelector('#city').dataset.profile).season===1")
   dx=second['x']-first['x']
   assert dx and abs(math.remainder(second['angle']-first['angle']+dx/.32,math.tau))<1e-4
   if mobile:

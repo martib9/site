@@ -2,7 +2,7 @@ import { createScene } from './scene.js';
 
 const defaults = {
   floors: 7, entrances: 3, height: 300, finish: 0, lights: 55,
-  night: false, rain: false, shop: false, worn: true, open: 0, type: 0
+  season: 1, night: false, rain: false, shop: false, worn: true, open: 0, type: 0
 };
 
 const missions = [
@@ -38,6 +38,7 @@ const missions = [
 const byId = id => document.getElementById(id);
 const scene = createScene(byId('city'));
 if (document.documentElement.classList.contains('flat')) {
+  byId('season').closest('label').hidden = true;
   byId('type').options.length = 3;
   byId('quality').closest('label').hidden = true;
   byId('cameraHints').textContent = 'Режим 2D. Перетащите двор, чтобы сдвинуть вид. Измените масштаб двумя пальцами или колёсиком мыши.';
@@ -176,7 +177,7 @@ byId('random').addEventListener('click', () => {
   const entrances = 1 + pick(10);
   draft = {
     floors: 2 + pick(24), entrances, height: 250 + 5 * pick(31), finish: pick(finishes.length),
-    lights: 5 * pick(21), night: !!pick(2), rain: !!pick(2), shop: !!pick(2),
+    season: pick(2), lights: 5 * pick(21), night: !!pick(2), rain: !!pick(2), shop: !!pick(2),
     worn: !!pick(2), open: pick(entrances + 1), type: pick(byId('type').options.length)
   };
   render();
