@@ -343,8 +343,10 @@ def check(page, name, width, height):
             step('builder')
             wait_profile('district', index)
             wait_profile('season', [0, 1, 0, 2][index])
+            assert profile()['detailed'] >= 8
             if index == 2:
                 assert state()['night']
+                assert not mobile or not profile()['reflection']
             if index == 3:
                 assert state()['rain']
             assert state()['type'] == '0' and state()['floors'] == '7'
@@ -412,6 +414,44 @@ def check(page, name, width, height):
         orbit('large')
         click('#reset')
 
+    def highway():
+        samples=page.evaluate("""async()=>{
+          const T=await import(new URL('three.js',document.baseURI)),{ringTraffic}=await import(new URL('vehicles.js',document.baseURI))
+          const result=[]
+          for(const eco of [true,false]){
+            const group=new T.Group(), tick=ringTraffic(group,true,eco)
+            const lamps=group.getObjectByName('ringLamps'), wheels=group.getObjectByName('ringTyres');
+            function read(mesh,i){
+              const m=new T.Matrix4();mesh.getMatrixAt(i,m)
+              const [x,y,z]=m.elements.slice(12)
+              return {x,y,z,theta:Math.atan2(m.elements[1],m.elements[0])}
+            }
+            const frame=t=>{
+              tick(t)
+              return Array.from({length:lamps.count},(_,i)=>({
+                lamp:read(lamps,i),hub:read(wheels,i*4)}))
+            }
+            const first=frame(3.125),second=frame(3.15)
+            let min=999,drift=0,err=0
+            for(let i=0;i<first.length;i++){
+              const {lamp,hub}=first[i]
+              const dx=second[i].lamp.x-lamp.x
+              const dtheta=second[i].hub.theta-hub.theta
+              err=Math.max(err,Math.abs(Math.atan2(Math.sin(dtheta+dx/.32),Math.cos(dtheta+dx/.32))))
+              drift=Math.max(drift,Math.abs(hub.y-.32-6.74))
+              for(let j=0;j<i;j++){
+                const earlier=first[j].lamp
+                if(earlier.z===lamp.z)min=Math.min(min,Math.abs(earlier.x-lamp.x))
+              }
+            }
+            result.push({cars:first.length,wheels:wheels.count,drift,err,min})
+          }
+          return result
+        }""")
+        print('highway',samples)
+        for check in samples:
+            assert check['wheels']==check['cars']*4 and check['drift']<1e-4 and check['err']<1e-4 and check['min']>5
+
     def diagnostics():
         page.goto(URL + '?profile', timeout=60000)
         step('intro')
@@ -431,9 +471,11 @@ def check(page, name, width, height):
         second = profile()
         print('day', first)
         assert first['neighbours'] > 70 and not first['preview']
+        assert first['detailed'] >= 8 and first['probe'] == (first['quality'] > 1)
         assert first['walkers'] > 0 and first['children'] > 0 and first['parked'] > 0
         dx = second['x'] - first['x']
         assert dx and abs(math.remainder(second['angle'] - first['angle'] + dx/.32, math.tau)) < 1e-4
+        highway()
         shot('day')
         camera()
         orbit('close', '+')

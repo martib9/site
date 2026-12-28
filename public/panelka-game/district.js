@@ -1,3 +1,6 @@
+import { foundations } from './lighting.js';
+import { terrain } from './surfaces.js';
+import { plantTrees } from './trees.js';
 import { landmarks } from './landmarks.js';
 import { neighbourhood, amenities } from './neighbourhood.js';
 import { courtyard, residents } from './courtyard.js';
@@ -31,6 +34,7 @@ function material(name,repeatX,repeatY,color=0xffffff){
     map.wrapS=map.wrapT=T.MirroredRepeatWrapping;
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=4;
+    map.name=name;
     map.userData.shared=true;
     groundMaps.set(name,map);
   }
@@ -39,9 +43,7 @@ function material(name,repeatX,repeatY,color=0xffffff){
   return new T.MeshLambertMaterial({color,map});
 }
 
-const foliage=new T.TextureLoader().load('./foliage.webp');
-foliage.colorSpace=T.SRGBColorSpace;
-foliage.anisotropy=4;
+
 
 function sky(night,rain,fog) {
   const noise=paint(256,(c,r)=>{
@@ -53,20 +55,21 @@ function sky(night,rain,fog) {
   noise.colorSpace=T.NoColorSpace;
   return new T.Mesh(new T.SphereGeometry(860,32,16),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
-    uniforms:{tex:{value:noise}, haze:{value:fog}, zenith:{value:new T.Color(night?0x081126:rain?0x435563:0x507399)},
-      light:{value:new T.Color(night?0x44567a:rain?0xb7c0c5:0xffe6c6)}},
+    uniforms:{tex:{value:noise}, haze:{value:fog}, zenith:{value:new T.Color(night?0x040a18:rain?0x506075:0x32699a)},
+      light:{value:new T.Color(night?0x293c58:rain?0xc2cbd3:0xfff4e3)}},
     vertexShader:`varying vec3 ray;
     void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 ray;
     uniform sampler2D tex; uniform vec3 haze,zenith,light;
     void main(){
       vec3 d=normalize(ray);
-      vec2 uv=.026*d.xz/(max(d.y,0.)+.055);
+      vec2 uv=.014*d.xz/(max(d.y,0.)+.085);
       float n=.5*texture2D(tex,uv).r+.25*texture2D(tex,uv*2.15).r+
         .15*texture2D(tex,uv*4.4).r+.1*texture2D(tex,uv*9.2).r;
-      float sun=max(0.,dot(d,normalize(vec3(-.72,.35,.64))));
-      vec3 clouds=mix(zenith,light,.8*smoothstep(.35,.68,n));
-      vec3 col=mix(haze,clouds,smoothstep(.0,.56,d.y))+light*(.42*pow(sun,12.)+1.5*pow(sun,130.));
+      float sun=max(0.,dot(d,normalize(vec3(-.72,.63,.6))));
+      vec3 clouds=mix(zenith,light,smoothstep(.45,.67,n)*(.68+.32*n));
+      clouds+=light*.12*smoothstep(.58,.65,n);
+      vec3 col=mix(haze,clouds,smoothstep(-.04,.45,d.y))+light*(.42*pow(sun,12.)+1.5*pow(sun,130.));
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`
@@ -81,7 +84,7 @@ export function district(s,width,depth,fog) {
   const dome=sky(night,rain,fog);
   group.add(dome);
   const patch=(w,h,x,y,z,material)=>{
-    const plane=new T.Mesh(new T.PlaneGeometry(w,h),material);
+    const plane=new T.Mesh(new T.PlaneGeometry(w,h),material.map?terrain(material,material.map.name,s,depth):material);
     plane.rotation.x=-Math.PI/2;
     plane.position.set(x,y,z);
     plane.receiveShadow=true;
@@ -89,7 +92,7 @@ export function district(s,width,depth,fog) {
     return plane;
   };
   patch(1550,1550,0,-.045,0,material(winter?'snow':'lawn',180,180,
-    winter?0xf0f6ff:autumn?0xf5bd84:0xd9e1c4));
+    winter?0xf0f6ff:autumn?0xe8c491:0xd7e9c2));
   patch(width+5,depth+4,0,-.008,0,material('paving',(width+5)/4,(depth+4)/4));
   patch(21.9,9.95,6,-.004,depth/2+20,material(winter?'snowPlay':'sand',4,2));
   const contact=patch(width+6,depth+6,0,.002,0,new T.ShaderMaterial({
@@ -103,87 +106,12 @@ export function district(s,width,depth,fog) {
   neighbourhood(group,width,depth,s,randomSource(794));
   const animateDistrict=landmarks(group,s,width,depth);
   amenities(group,s,width,depth);
-  const people=residents(group,s,depth);
-  Object.assign(group.userData.stats,{wind:season===0,snow:winter && rain});
+  foundations(group,s,width,depth,s.floors*s.height/100);
+  const people=residents(group,s,width,depth);
+  Object.assign(group.userData.stats,{detailed:group.userData.detailed,wind:season===0,snow:winter && rain});
   const animate=courtyard(group,width,depth,quality,autumn,randomSource(73));
-  const obj=new T.Object3D();
-  const leafPiles=autumn && new T.InstancedMesh(new T.PlaneGeometry(1,1),
-    new T.MeshLambertMaterial({alphaTest:.4,map:paint(256,(c,r)=>{
-      for(let i=0;i<2400;i++){
-        c.fillStyle='hsl('+(19+33*r())+',64%,'+(24+r()*28)+'%)';
-        c.beginPath();c.ellipse(128+(r()+r()-1)*124,128+(r()+r()-1)*124,4,2,r()*3,0,Math.PI*2);c.fill();
-      }
-    })}),130);
-  if(leafPiles)group.add(leafPiles);
-  // Curved camera-facing tree cards with a trunk-anchored summer sway.
   const wind={value:0};
-  const canopy=new T.MeshLambertMaterial({map:foliage,alphaTest:.43,
-    side:T.DoubleSide,emissive:night?0x020304:0x0b0c09});
-  // New scenes created before decoding share the same source.
-  foliage.userData.shared=true;
-  const geometry=new T.PlaneGeometry(1,1,3,5);
-  const farTrees=[];
-  // Shelter belts separate residential rows from service lanes.
-  const belt=randomSource(183);
-  for(let row=-4;row<=4;row++){
-    if(!row)continue;
-    const z=Math.sign(row)*(61+(Math.abs(row)-1)*53);
-    for(let i=0;i<78;i++){
-      const x=belt()*510-255;
-      if(row<0 && s.district && z>-165 && Math.abs(x)<136)continue;
-      if(row===1 && x<-31 && x>-84)continue;
-      farTrees.push([x,z+(i%2?1:-1)*(3.9+belt()*2.9)]);
-    }
-  }
-  if(!s.district)for(let i=0;i<74;i++)farTrees.push([belt()*236-118,-32-belt()*20]);
-  const treeCount=170+farTrees.length;
-  const cells=new T.InstancedBufferAttribute(new Float32Array(treeCount*2),2);
-  geometry.setAttribute('cell',cells);
-  canopy.onBeforeCompile=shader=>{
-    shader.uniforms.wind=wind;
-    shader.vertexShader='attribute vec2 cell; uniform float wind;\n'+shader.vertexShader
-      .replace('#include <uv_vertex>',`
-        #include <uv_vertex>
-        vMapUv=cell+(uv*0.486+0.007);
-      `).replace('#include <project_vertex>',`
-        vec3 centre=instanceMatrix[3].xyz;
-        vec3 right=vec3(viewMatrix[0].x,0.,viewMatrix[2].x);
-        float h=instanceMatrix[1].y;
-        vec3 point=centre+right*position.x*instanceMatrix[0].x+vec3(0.,position.y*h,0.);
-        float gust=sin(wind*1.6+centre.x*.2+centre.z*.36)+.32*sin(wind*3.6+uv.y*5.);
-        point.x+=gust*pow(uv.y,2.)*h*${season===0?'0.043':'0.'};
-        point.z+=sin(uv.x*3.14159)*uv.y*.105*h;
-        vec4 mvPosition=viewMatrix*vec4(point,1.);
-        gl_Position=projectionMatrix*mvPosition;
-      `);
-  };
-  const trees=new T.InstancedMesh(geometry,canopy,treeCount);
-  const shade=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),
-    new T.MeshBasicMaterial({color:0x191d19,transparent:true,opacity:.22,depthWrite:false}),treeCount);
-  for(let i=0;i<treeCount;i++){
-    let x=(rand()-.5)*(width+205);
-    let z=i<80?-depth/2-(i%2?7:16)-rand()*3:depth/2+29+rand()*27;
-    if(i<10){ x=(i%2?-1:1)*(width/2+4+rand()*6);z=-6+rand()*11; }
-    if(i>=80 && Math.abs(x-z*.53)<width*.58+8)x+=Math.sign(x-z*.53)*(width*.65+14);
-    if(i>=80 && Math.abs(x)<20)x+=x<0?-24:24;
-    if(i>=80 && x< -32 && x> -82 && z<58)z=59;
-    if(i<80 && Math.abs(x)>width/2+33)z=-depth/2-6;
-    if(s.district===2 && z< -25)z=-24;
-    if(i>=80 && z>31 && Math.abs(x)<width/2+6)z=31;
-    if(i>=170)[x,z]=farTrees[i-170];
-    const h=(6+rand()*8)*(s.district===1?.83:1);
-    obj.position.set(x,h/2-.15,z);
-    obj.scale.set(h*(.75+rand()*.32),h,1);
-    obj.updateMatrix();
-    trees.setMatrixAt(i,obj.matrix);
-    cells.setXY(i,winter?(i%3?.5:0):autumn?.5:0,winter?0:.5);
-    trees.setColorAt(i,new T.Color().setHSL(.12+rand()*.09,.16,.66+rand()*.28));
-    shade.setMatrixAt(i,new T.Matrix4().makeScale(h*.31,1,h*.22).setPosition(x+.3,-.03,z));
-    if(leafPiles && i<130)leafPiles.setMatrixAt(i,new T.Matrix4().makeRotationX(-Math.PI/2)
-      .scale(new T.Vector3(5,5,1)).setPosition(x,-.012,z));
-  }
-  trees.receiveShadow=true;
-  group.add(trees,shade);
+  plantTrees(group,s,width,depth,wind);
   let drops;
   if(rain){
     const points=[];
@@ -208,6 +136,7 @@ export function district(s,width,depth,fog) {
   }
   group.userData.tick=(camera,t,height)=>{
     wind.value=t;
+    group.userData.updateShade?.(height);
     people(t);
     animateDistrict?.(camera,t);
     animate(camera,t,height);

@@ -1,4 +1,7 @@
+import { stonework } from './surfaces.js';
+import { reflections, probeGLSL } from './lighting.js';
 import * as T from './three.js';
+import { ringTraffic } from './vehicles.js';
 
 // Scenic interpretations in the strip behind the editable block. Repeated
 // masonry, piers, windows, trees and railings share primitive batches.
@@ -52,15 +55,7 @@ function workshop(group,s,obstacle){
   function finish(){
     for(const {kind,matrices,colors,glow} of batches.values()){
       const material=glow?new T.MeshBasicMaterial():new T.MeshLambertMaterial();
-      if(!glow && s.night && s.district===1){
-        // Warm architectural uplighting at the historic square.
-        material.onBeforeCompile=shader=>{
-          shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-            outgoingLight += diffuseColor.rgb * vec3(.32,.23,.12);
-            #include <opaque_fragment>
-          `);
-        };
-      }
+      if(!glow)stonework(material,s.rain && s.season!==2,s.night && s.district===1);
       const mesh=new T.InstancedMesh(generators[kind](),material,colors.length/3);
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
@@ -234,31 +229,72 @@ export function landmarks(parent,s,width,depth){
 function businessDistrict({group,obstacle,block,column,beam,night,snow,economy}){
   // UVs follow the rotating floor perimeter, so the spandrels, warm offices
   // and vertical lines stay registered even as the silhouette twists.
-  const map=canvasMap('offices'+night,512,1024,c=>{
-    const gradient=c.createLinearGradient(0,0,0,1024);
-    for(const [t,col] of [[0,'#83adc7'],[.46,'#c9d6d7'],[.65,'#7994a5'],[1,'#2e5262']]){
-      gradient.addColorStop(t,col);
-    }
-    c.fillStyle=gradient;c.fillRect(0,0,512,1024);
+  const map=canvasMap('offices'+night,1024,2048,c=>{
     let seed=910;
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-    for(let i=0;i<32;i++)for(let j=0;j<64;j++){
-      const x=i*16,y=j*16;
-      const lit=night && random()<.31;
-      c.fillStyle=night?(lit?['#ffd590','#c2d7df','#f7a359'][Math.floor(random()*3)]:'#23394e'):
-        'rgba(0,19,42,'+(.03+random()*.29)+')';
-      c.fillRect(x,y,16,16);
-      if(lit && random()>.5){
-        c.fillStyle='#192837bb';c.fillRect(x+8,y,8,16);
+    const rect=(x,y,w,h,tint)=>{c.fillStyle=tint;c.fillRect(x,y,w,h);};
+    for(let j=0;j<64;j++){
+      const occupied=random()>.31;
+      let lit=false, lamp='';
+      for(let i=0;i<32;i++){
+        const x=i*32,y=j*32;
+        // An office usually occupies several neighbouring panes. Drop
+        // ceilings, dark partitions, desks and blinds interrupt the light.
+        if(i===0 || random()<.36){
+          lit=night && random()<(occupied?.61:.10);
+          lamp=['#ffe1a3','#f7a453','#bfdcf4','#fff4d9','#87a8c9'][Math.floor(random()*5)];
+        }
+        const shine=c.createLinearGradient(0,y,0,y+32);
+        shine.addColorStop(0,lit?lamp:night?'#19293e':'#7491a4');
+        shine.addColorStop(.71,lit?'#80654c':night?'#0c1826':'#34495b');
+        shine.addColorStop(1,night?'#08121a':'#25313b');
+        rect(x,y,32,32,shine);
+        if(lit){
+          rect(x+3,y+3,13,1.8,'#ffffe5');
+          rect(x+19,y+3,11,1.8,'#fff6df');
+          for(let k=0;k<2;k++){
+            const l=x+k*15+2;
+            rect(l,y+18,13,2,'#161925ad');
+            rect(l+random()*5,y+12,7,5,'#18212dc1');
+            rect(l+5,y+16,1,7,'#15141c');
+          }
+          if(random()<.36)rect(x+random()*18,y+4,7,20,'#1d1b25aa');
+        }
+        if(random()<.28){
+          const h=7+random()*15;
+          rect(x,y,32,h,night?'#111a2985':'#aec2ce61');
+          for(let k=3;k<h;k+=2)rect(x,y+k,32,.7,'#c7cdbc4d');
+        }
+        rect(x,y,32,32,'rgba(9,18,28,'+(random()*.29)+')');
+        rect(x,y+24,32,8,night?'#0b1724':'#233c52');
+        rect(x,y+25,32,1,'#7892ac96');
+        for(const dx of [0,15.5]){
+          rect(x+dx,y,1.7,32,'#06101ad6');
+          rect(x+dx+1.5,y,.79,32,'#a1cee884');
+        }
       }
-      c.fillStyle=lit?'#251d205f':'#0a1f3277';c.fillRect(x,y,1.52,16);
-      c.fillRect(x,y+13,16,3);c.fillRect(x+8,y,.68,16);
-      if(lit)c.fillRect(x,y+9,random()*14,4);
-      c.fillStyle='#fffded45';c.fillRect(x,y,16,.91);
     }
   });
   map.wrapS=T.RepeatWrapping;
-  const material=new T.MeshLambertMaterial({map,emissiveMap:map,emissive:night?0xc2cee7:0x747b83,vertexColors:true,side:T.DoubleSide});
+  map.anisotropy=4;
+  const material=new T.MeshPhongMaterial({map,emissiveMap:map,emissive:night?0xfff7f0:0x454954,
+    vertexColors:true,side:T.DoubleSide,specular:0x7799aa,shininess:84});
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,reflections);
+    shader.fragmentShader=probeGLSL+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      vec3 eyeRay=normalize(vViewPosition);
+      vec3 r=inverseTransformDirection(reflect(-eyeRay,normal),viewMatrix);
+      float fresnel=pow(1.-clamp(dot(normal,eyeRay),0.,1.),3.);
+      vec3 sky=mix(vec3(.16,.27,.39),vec3(.69,.85,.98),1.-smoothstep(.035,.41,abs(r.y)));
+      float gleam=smoothstep(.03,.16,r.y)*(1.-smoothstep(.17,.28,r.y));
+      sky=(sky+.35*gleam)*${night?'.08':'1.'};
+      if(probeReady>.5)sky=mix(sky,textureCube(streetProbe,r,.25).rgb,.73);
+      float glow=dot(totalEmissiveRadiance,vec3(.3,.6,.1));
+      outgoingLight+=sky*(.32+.54*fresnel)*(1.-smoothstep(.02,.36,glow));
+      #include <opaque_fragment>
+    `);
+  };
+  material.customProgramCacheKey=()=> 'skyscrapers-'+night;
   const positions=[],indices=[],uv=[],colors=[];
   const silver=night?0xcadaf1:0xd9e6ed;
   function tower(x,z,w,d,floors,c,turn=0,sides=4){
@@ -277,8 +313,8 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
       for(let k=0;k<=floors;k++){
         const a=vertex(j,k),b=vertex(j+1,k);
         positions.push(...a,...b);
-        const u=j*.248+x*.019, v=1-(floors-k)/64;
-        uv.push(u,v,u+Math.hypot(a[0]-b[0],a[2]-b[2])/48,v);
+        const u=j*.25+Math.floor(x*.41)/32, v=1-(floors-k)/64;
+        uv.push(u,v,u+Math.hypot(a[0]-b[0],a[2]-b[2])/96,v);
         colors.push(tint.r,tint.g,tint.b,tint.r,tint.g,tint.b);
         if(k===floors){
           beam(a,b,.19,silver,night);
@@ -286,12 +322,17 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
         }
         const start=base+2*k;
         indices.push(start,start+2,start+1,start+2,start+3,start+1);
+        if(!turn && sides===4 && k%8===0)beam(a,b,.19,0x697f8b);
         if(turn){
           beam(a,vertex(j,k+1),.39,silver,true);
           if(!economy || k%2===0)beam(a,b,.125,silver,night);
         }
       }
-      if(!turn && sides===4)beam(vertex(j,0),vertex(j,floors),.18,c===0xffb67d?0xffbc76:silver,night);
+      if(!turn && sides===4){
+        beam(vertex(j,0),vertex(j,floors),.13,c===0xffb67d?0xffbc76:silver,night);
+        const point=(k,t)=>vertex(j,k).map((v,n)=>T.MathUtils.lerp(v,vertex(j+1,k)[n],t));
+        for(let l=1;l<8;l++)beam(point(0,l/8),point(floors,l/8),.079,0x90a7b6);
+      }
     }
     if(!turn && sides===4)block(x,h-.16,z,w,.36,d,snow||0x364859);
     else if(sides!==4)column(x,h-.15,z,w*.5,.34,snow||0x374458);
@@ -320,7 +361,21 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
     const x=i*19;
     block(x,4.59,-68,18.55,9.12,12,0x4c6375);
     block(x,9.21,-68,19,.28,12.55,snow||0x9a9d98);
-    for(let j=-3;j<=3;j++)block(x+j*2.52,4.63,-61.97,1.96,7.37,.092,night?0xf9bd86:0x708d96,night);
+    // A continuous two-level glazed podium beneath the office towers.
+    for(let j=-3;j<=3;j++){
+      const dx=x+j*2.52;
+      block(dx,4.63,-61.94,2.38,7.77,.16,0x243547);
+      for(let f=0;f<2;f++){
+        const y=2.54+f*3.86;
+        const lit=night && ((i+6)*29+j*5+f*3)%11<6;
+        block(dx,y,-61.8,2.16,3.32,.16,lit?(f?0xb3ada0:0xc99756):0x3e5a69,lit);
+        block(dx,y,-61.68,.083,3.34,.13,0x354858);
+        block(dx,y+.9,-61.65,2.24,.099,.1,0x344656);
+        block(dx,y-.95,-61.63,2.15,.84,.12,0x324252);
+        if(lit)block(dx,y+1.37,-61.69,1.74,.052,.14,0xffebc3,true);
+      }
+    }
+    block(x,4.46,-61.38,18.9,.26,1.34,0x475465);
   }
   // Elevated roadway on pairs of concrete supports.
   const road=-53;
@@ -328,6 +383,11 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
   obstacle(0,-68,209,12,10);
   block(0,6.1,road,220,1.1,13,0x858784);
   block(0,6.68,road,220,.12,12.41,0x42474a);
+  for(let i=-18;i<18;i++)for(const side of [-1,1]){
+    block(6*i,6.75,road+side*3.03,2.7,.015,.11,0xdfd9c6);
+    block(6*i,7.19,road+side*6.461,.31,.098,.013,0xffdca1,night);
+    block(6*i,6.75,road+side*5.87,6,.015,.13,0xeee8cf);
+  }
   for(const z of [-6.25,0,6.25])block(0,7.1,road+z,220,.81,.41,snow||0xb6b8b2);
   for(let i=-7;i<=7;i++){
     const x=i*15;
@@ -339,25 +399,7 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
     }
     column(x,9.2,road,.089,4,0x75797c);
   }
-  const cars=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),30);
-  const tails=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),60);
-  group.add(cars,tails);
-  cars.frustumCulled=tails.frustumCulled=false;
-  for(let i=0;i<30;i++){
-    cars.setColorAt(i,new T.Color([0x293d45,0xadada9,0x734131,0xdee0d1][i%4]));
-    tails.setColorAt(2*i,new T.Color(0xffe6b2));tails.setColorAt(2*i+1,new T.Color(0xff3e1a));
-  }
-  const m=new T.Matrix4();
-  return time=>{
-    for(let i=0;i<30;i++){
-      const direction=i%2?1:-1;
-      const x=direction*((Math.floor(i/2)*14.4+time*(direction===1?10:12))%216-108);
-      const z=road+direction*(i%3?4.5:1.55);
-      cars.setMatrixAt(i,m.makeScale(4.35,1.22,1.78).setPosition(x,7.49,z));
-      for(const j of [0,1])tails.setMatrixAt(2*i+j,m.makeScale(.12,.29,1.51).setPosition(x+direction*(j?-2.2:2.2),7.51,z));
-    }
-    cars.instanceMatrix.needsUpdate=tails.instanceMatrix.needsUpdate=true;
-  };
+  return ringTraffic(group,night,economy);
 }
 
 function outskirts({group,obstacle,block,column,beam,night,snow,economy}){

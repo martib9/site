@@ -1,11 +1,23 @@
 import * as THREE from './three.js';
+import { axle, track, tyreRadius as radius, coachwork, lights, wheel, finishMaterial } from './vehicles.js';
 
 // Keep the road surface in world metres. Its two worn wheel tracks per lane
 // stay aligned with the cars, independent of the building's footprint.
 const length = 360;
-const radius = .32;
 
-function asphalt(wet) {
+const roads=new Map();
+function asphalt(wet,winter) {
+  const key=Number(wet)+2*Number(winter);
+  if(!roads.has(key))roads.set(key,makeSurface(wet,winter));
+  const map=new THREE.CanvasTexture(roads.get(key));
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.repeat.x=24;
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.anisotropy=4;
+  return map;
+}
+
+function makeSurface(wet,winter) {
   const tile = document.createElement('canvas');
   tile.width = 1024;
   tile.height = 512;
@@ -18,7 +30,9 @@ function asphalt(wet) {
     const stripe = 9 * Math.exp(-track * track / 330) + 20 * Math.exp(-Math.min(y, 511 - y) / 13);
     for (let x = 0; x < 1024; x++) {
       const grit = (random() + random() - 1) * 46 + (random() < .015 ? 45 : 0);
-      const n = (wet ? 49 : 78) - stripe + grit + 3 * Math.sin(y * .27 + Math.sin(x * .03));
+      const distance=Math.min(y,511-y);
+      const snow=winter?Math.max(0,93-1.6*distance+17*Math.sin(x*.019)+grit)+Math.min(43,track*.71):0;
+      const n = (wet ? 49 : 78) - stripe + grit + snow + 3 * Math.sin(y * .27 + Math.sin(x * .03));
       const i = (1024 * y + x) * 4;
       pixels.data[i] = n;
       pixels.data[i+1] = n + 2;
@@ -44,12 +58,7 @@ function asphalt(wet) {
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  const map = new THREE.CanvasTexture(tile);
-  map.wrapS = THREE.RepeatWrapping;
-  map.repeat.x = 24;
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+  return tile;
 }
 
 // One vertex-coloured geometry per repeating assembly.
@@ -85,75 +94,12 @@ function batch() {
   return {box, quad, finish};
 }
 
-function coachwork(paint, wagon) {
-  const {box, quad, finish} = batch();
-  const trim = 0x232527, glass = 0x2d4556, chrome = 0xadaea8;
-  box(trim,0,.37,0,4.21,.22,1.58);
-  box(paint,0,.655,0,4.22,.47,1.69);
-  box(paint,0,.91,0,4.08,.06,1.6);
-  box(trim,0,.439,0,4.38,.14,1.72);
-  box(chrome,0,.512,0,4.35,.025,1.72);
-  box(trim,2.117,.73,0,.025,.225,.84);
-  for (let i=0; i<3; i++) box(chrome,2.135,.66+i*.064,0,.02,.014,.77);
-  // Taper the glasshouse laterally as well as along the car.
-  const back = wagon ? -1.99 : -1.52;
-  const top = wagon ? -1.78 : -.96;
-  const roof = wagon ? 1.52 : 1.405;
-  box(paint,(top+.53)/2,roof,0,.61-top,.079,1.37);
-  quad(0x25313b,[1.22,.93,.8],[1.22,.93,-.8],[.53,roof,-.67],[.53,roof,.67],0x75889a);
-  quad(0x222930,[back,.93,-.8],[back,.93,.8],[top,roof,.67],[top,roof,-.67],0x425769);
-  box(trim,-2.116,.88,0,.022,.035,1.55);
-  for (const side of [-1,1]) {
-    const panel = (c,l,r,L,R,dz=0) => {
-      const low=side*(.8+dz), high=side*(.67+dz);
-      const points=[[l,.93,low],[r,.93,low],[R,roof,high],[L,roof,high]];
-      const [a,b,d,e] = points;
-      quad(c,...(side===1 ? points : [b,a,e,d]), c===glass ? 0x141d2a : c);
-    };
-    panel(glass,back,1.22,top,.53);
-    panel(paint,back,back+.12,top,top+.11,.006);
-    panel(paint,1.145,1.22,.47,.53,.006);
-    panel(trim,-.22,-.13,-.24,-.15,.006);
-    if(wagon) panel(paint,-1.13,-1.04,-1.12,-1.03,.006);
-    box(trim,-.12,.668,.85*side,.019,.43,.015);
-    box(trim,.02,.6,.85*side,4.08,.044,.02);
-    box(chrome,0,.884,.847*side,4.11,.019,.02);
-    for (const x of [-1.03,.01]) box(chrome,x,.81,.865*side,.17,.036,.035);
-    box(trim,.91,.98,.89*side,.15,.106,.23);
-    box(paint,.935,.997,.9*side,.131,.099,.206);
-    box(trim,1.195,.961,.34*side,.024,.021,.58);
-    box(0xe3983c,2.105,.748,.78*side,.045,.176,.107);
-    box(0xb06825,1.73,.763,.853*side,.108,.054,.017);
-    box(trim,-2.116,.739,.584*side,.034,.24,.455);
-    const plate = side===1 ? .571 : .724;
-    box(0xddd8bf,2.121*side,plate,0,.055,.092,.454);
-    for(let i=0;i<6;i++) {
-      const x=2.15*side, z=i*.06-.15, dz=.015*side;
-      quad(0x303131,[x,plate-.026,z+dz],[x,plate-.026,z-dz],[x,plate+.026,z-dz],[x,plate+.026,z+dz]);
-    }
-  }
-  return finish();
-}
-
-function wheel() {
-  const {quad, finish} = batch();
-  const point = (r,a,z) => [r*Math.cos(a),r*Math.sin(a),z];
-  for(let i=0;i<20;i++) {
-    const a=i*Math.PI/10, b=(i+1)*Math.PI/10;
-    quad(0x141619,point(radius,a,-.11),point(radius,b,-.11),point(radius,b,.11),point(radius,a,.11));
-    quad(0x232527,point(radius,a,.11),point(radius,b,.11),point(.205,b,.115),point(.205,a,.115));
-    quad(0xbfc4c6,point(.205,a,.115),point(.205,b,.115),point(.18,b,.117),point(.18,a,.117));
-    quad(0x28282a,point(.18,a,.117),point(.18,b,.117),point(.01,b,.117),point(.01,a,.117));
-    if(i%4===0) quad(i===0 ? 0x878988 : 0xe3e4de,point(.19,a,.12),point(.19,b,.12),point(.008,b,.12),point(.008,a,.12));
-  }
-  return finish();
-}
-
 export function street(s, width, depth) {
   const group = new THREE.Group();
   const center = depth/2 + 8;
+  const winter=s.season===2,wet=s.rain&&!winter;
   const asphaltMaterial = new THREE.MeshPhongMaterial({
-    map:asphalt(s.rain), specular:s.rain ? 0x51565b : 0x111111, shininess:s.rain ? 28 : 5
+    map:asphalt(wet,winter), specular:wet ? 0x51565b : 0x111111, shininess:wet ? 28 : 5
   });
   const road = new THREE.Mesh(new THREE.PlaneGeometry(length,7.6),asphaltMaterial);
   road.rotation.x = -Math.PI/2;
@@ -163,7 +109,7 @@ export function street(s, width, depth) {
 
   const lambert = new THREE.MeshLambertMaterial({vertexColors:true});
   const luminous = new THREE.MeshBasicMaterial({vertexColors:true});
-  const paint = new THREE.MeshPhongMaterial({vertexColors:true, specular:0x393e41, shininess:32});
+  const paint = finishMaterial(s.night,24,Math.min(width*.37,10));
   function repeat(geometry,material,count,moving=false) {
     const mesh = new THREE.InstancedMesh(geometry,material,count);
     if (moving) {
@@ -194,9 +140,25 @@ export function street(s, width, depth) {
   verge.box(0x454947,0,7.73,-2.61,.39,.148,.91);
   light.box(bulb,0,7.63,-2.61,.33,.083,.77);
   const blocks = length/24;
-  const paving = repeat(verge.finish(),lambert,blocks);
+  // One projected canvas texture adds grit to concrete, lane paint and
+  // curb faces without introducing a second overlay mesh.
+  const pavement=verge.finish(),pos=pavement.attributes.position;
+  const uv=[];
+  for(let i=0;i<pos.count;i++)uv.push(pos.getX(i)/7.6,(pos.getZ(i)+pos.getY(i))/4.1);
+  pavement.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const aggregate=asphalt(false,false);
+  aggregate.repeat.set(1,1);
+  const pavingMaterial=new THREE.MeshLambertMaterial({vertexColors:true,map:aggregate});
+  pavingMaterial.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+      vec3 chips=texture2D(map,vMapUv).rgb;
+      diffuseColor.rgb*=clamp(vec3(.72)+chips*3.1,.69,1.29);
+    `);
+  };
+  const paving = repeat(pavement,pavingMaterial,blocks);
   paving.receiveShadow = true;
   const lamps = repeat(light.finish(),luminous,blocks);
+  paving.castShadow=s.quality>1;
   const matrix = new THREE.Matrix4();
   const glow = document.createElement('canvas');
   glow.width = glow.height = 64;
@@ -215,12 +177,14 @@ export function street(s, width, depth) {
       blending:color ? THREE.AdditiveBlending : THREE.NormalBlending
     }),count,moving);
   }
-  const sodium = s.night && pool(0xffaf55,.44,blocks);
+  const sodium = s.night && pool(0xffb76b,.51,blocks);
+  const pavementLight=s.night && pool(0xffbc75,.27,blocks);
   for (let k=0; k<blocks; k++) {
     const x = (k-7)*24 + Math.min(width*.37,10);
     matrix.makeTranslation(x,0,center);
     paving.setMatrixAt(k,matrix);
     lamps.setMatrixAt(k,matrix);
+    if(pavementLight)pavementLight.setMatrixAt(k,matrix.makeScale(14,1,6).setPosition(x,.154,center-5.22));
     if(sodium) sodium.setMatrixAt(k,matrix.makeScale(14,1,11).setPosition(x,.033,center-2.45));
   }
 
@@ -236,17 +200,18 @@ export function street(s, width, depth) {
   }
 
   const perLane = 8, count = 2*perLane;
-  const bodies = [0x913e32,0xb7bdbe,0x344c61,0xe5d6ae].map((c,i) =>
-    repeat(coachwork(c,i%2===1),paint,count/4,true));
-  const lights = batch();
-  for (const sign of [-1,1]) {
-    lights.box(s.night||s.rain ? 0xfff8d7 : 0xefe9d4,2.125,.748,.581*sign,.05,.18,.291);
-    lights.box(s.night ? 0xff3523 : 0xa82b19,-2.14,.745,.58*sign,.035,.194,.407);
+  const palette=[0x813426,0xacb5b7,0x283e51,0xdedacb,0x405249,0x292a30,0x76665a,0x8e999f,0x40303a,0x725336];
+  const bodies = [0,1,2,3].map(model=>repeat(coachwork(model),paint,count/4,true));
+  for(let i=0;i<count;i++){
+    bodies[i%4].setColorAt(i>>2,new THREE.Color(palette[(i*3+Math.floor(i/6))%palette.length]));
   }
-  const signals = repeat(lights.finish(),luminous,count,true);
+  const signals = repeat(lights(s.night||s.rain),luminous,count,true);
   const wheels = repeat(wheel(),lambert,count*4,true);
   const shadows = pool(0,.84,count,true);
-  const beams = s.night && pool(0xffdfac,.36,count*2,true);
+  const beams = s.night && pool(0xffdfb8,.43,count*2,true);
+  const glints=s.night && repeat(new THREE.PlaneGeometry(1,1).rotateY(Math.PI/2),
+    new THREE.MeshBasicMaterial({map:mask,color:0xffe6c6,transparent:true,opacity:.64,
+      blending:THREE.AdditiveBlending,depthWrite:false}),count*2,true);
   const tails = s.night && s.rain && pool(0xf72318,.35,count,true);
   const offsets = [-8,35,72,129,161,-149,-87,-51];
   const traffic = Array.from({length:count}, (_,i) => {
@@ -255,7 +220,7 @@ export function street(s, width, depth) {
     car.rotation.y = right ? 0 : Math.PI;
     car.position.z = center + (right ? 1.91 : -1.91);
     car.userData.wheel = new THREE.Object3D();
-    car.userData.wheel.position.set(1.34,radius,.79);
+    car.userData.wheel.position.set(axle,radius,track);
     car.add(car.userData.wheel);
     car.userData.speed = right ? 7.3 : 8.6;
     car.userData.radius = radius;
@@ -273,19 +238,30 @@ export function street(s, width, depth) {
   group.userData.parked=bays.length;
   const stationary=bodies.map(item=>repeat(item.geometry,paint,bays.length));
   stationary.forEach(mesh=>{mesh.count=0;mesh.castShadow=true;});
-  const tyres=repeat(wheels.geometry,lambert,bays.length*4);
+  const tyres=repeat(s.quality===1?wheel(true):wheels.geometry,lambert,bays.length*4);
   const contact=pool(0,.84,bays.length);
-  const slab=repeat(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({color:s.season===2?0xa9b3bf:0x62615b}),bays.length);
-  const parkedLamps=repeat(signals.geometry,new THREE.MeshBasicMaterial({vertexColors:true,color:0x67696a}),bays.length);
+  const bayMap=asphalt(wet,winter);
+  bayMap.repeat.set(.5,.8);
+  const slab=repeat(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({color:0xe9e3da,map:bayMap}),bays.length);
+  const boundaries=batch();
+  for(const z of [-1.6,1.6]){
+    boundaries.box(0xd0cec2,0,.022,z,5.86,.008,.075);
+    for(const x of [-2.895,2.895])boundaries.box(0xd0cec2,x,.022,z*.76,.08,.008,.78);
+  }
+  const lines=repeat(boundaries.finish(),lambert,bays.length);
+  slab.receiveShadow=lines.receiveShadow=true;
+  const parkedLamps=repeat(lights(false,true),lambert,bays.length);
   bays.forEach(([x,z],i)=>{
     const pose=new THREE.Matrix4().makeRotationY((i%3?0:Math.PI)+Math.sin(i*12)*.038).setPosition(x,.018,z);
     const body=stationary[[2,1,3,0,1,2,0,3,2,1,3,0,1,2,3,0,2,1][i]];
+    body.setColorAt(body.count,new THREE.Color(palette[(i*7+1)%palette.length]));
     body.setMatrixAt(body.count++,pose);
     parkedLamps.setMatrixAt(i,pose);
-    slab.setMatrixAt(i,matrix.makeScale(5.96,.052,3.8).setPosition(x,-.013,z));
+    slab.setMatrixAt(i,matrix.makeScale(5.95,.052,3.8).setPosition(x,-.013,z));
+    lines.setMatrixAt(i,matrix.makeTranslation(x,0,z));
     contact.setMatrixAt(i,matrix.makeScale(6.7,1,3.2).setPosition(x,.035,z));
     for(let j=0;j<4;j++){
-      local.makeRotationY(j<2?0:Math.PI).setPosition(j%2?-1.34:1.34,radius,j<2?.79:-.79);
+      local.makeRotationY(j<2?0:Math.PI).setPosition(j%2?-axle:axle,radius,j<2?track:-track);
       tyres.setMatrixAt(4*i+j,matrix.multiplyMatrices(pose,local));
     }
   });
@@ -305,17 +281,19 @@ export function street(s, width, depth) {
       local.copy(hub.matrix);
       for(let j=0;j<4;j++) {
         if(j===2) local.multiply(mirror);
-        local.setPosition(j%2 ? -1.34 : 1.34,radius,j<2 ? .79 : -.79);
+        local.setPosition(j%2 ? -axle : axle,radius,j<2 ? track : -track);
         wheels.setMatrixAt(i*4+j,matrix.multiplyMatrices(car.matrix,local));
       }
       const {x,z} = car.position;
       shadows.setMatrixAt(i,matrix.makeScale(6.7,1,3.06).setPosition(x,.04,z));
       if(beams) for(let j=0;j<2;j++) {
+        local.makeScale(.72,.37,1).setPosition(2.297,.654,j*1.12-.56);
+        glints.setMatrixAt(i*2+j,matrix.multiplyMatrices(car.matrix,local));
         beams.setMatrixAt(i*2+j,matrix.makeScale(6.9,1,1.85).setPosition(x+sign*4.31,.03,z+j*1.16-.58));
       }
       if(tails) tails.setMatrixAt(i,matrix.makeScale(3,1,2).setPosition(x-sign*2.35,.03,z));
     }
-    for(const mesh of [...bodies,signals,wheels,shadows,beams,tails]) {
+    for(const mesh of [...bodies,signals,wheels,shadows,beams,glints,tails]) {
       if(mesh) mesh.instanceMatrix.needsUpdate = true;
     }
   };

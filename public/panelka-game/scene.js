@@ -1,3 +1,4 @@
+import { streetCapture, reflections } from './lighting.js';
 import * as T from './three.js';
 import { building } from './building.js';
 import { street } from './street.js';
@@ -15,26 +16,51 @@ function remove(group) {
     for (const m of [o.material].flat()) if (m) {
       resources.add(m);
       for (const t of Object.values(m)) if (t?.isTexture && !t.userData.shared) resources.add(t);
-      for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture) resources.add(u.value);
+      for (const u of Object.values(m.uniforms || {})) if (u.value?.isTexture && !u.value.userData.shared) resources.add(u.value);
     }
   });
   for (const r of resources) r.dispose();
 }
 
-function puddles(depth, quality) {
+// The river and street lie within a few centimetres of the same plane.
+// Reflect both strips in one render pass, including the moving Ring traffic.
+function puddles(depth, quality, river, wet){
   const size=quality===3 ? 768 : 384;
   const shader=T.Reflector.ReflectorShader;
-  const mirror=new T.Reflector(new T.PlaneGeometry(360,7.56),{
+  const vertices=[],indices=[];
+  function strip(z,w,d){
+    const i=vertices.length/3;
+    vertices.push(-w/2,-z-d/2,0, w/2,-z-d/2,0, w/2,-z+d/2,0, -w/2,-z+d/2,0);
+    indices.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  if(wet)strip(depth*.5+8,360,7.56);
+  if(river)strip(-35.5,280,14.75);
+  const surface=new T.BufferGeometry();
+  surface.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  surface.setIndex(indices);
+  const mirror=new T.Reflector(surface,{
     textureWidth:size,textureHeight:size,multisample:0,
-    shader:{...shader,fragmentShader:shader.fragmentShader.replace(
+    shader:{
+      ...shader,
+      uniforms:{...shader.uniforms,time:{value:0}},
+      vertexShader:'varying vec2 ground;\n'+shader.vertexShader.replace('vUv = textureMatrix','ground=position.xy; vUv = textureMatrix'),
+      fragmentShader:'varying vec2 ground; uniform float time;\n'+shader.fragmentShader.replace(
       'vec4 base = texture2DProj( tDiffuse, vUv );',`
       vec2 uv=vUv.xy/vUv.w;
-      float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.54);
-      uv.y+=.018*(grain-.5);
-      vec4 base=texture2D(tDiffuse,uv);`).replace('blendOverlay( base.rgb, color ), 1.0','base.rgb, .18+.32*grain')}
+      bool river=ground.y>0.;
+      vec2 p=ground;
+      float grain=fract(sin(dot(floor(p*vec2(8.,47.)),vec2(12.9898,78.233)))*43758.54);
+      float wave=sin(p.y*17.+sin(p.x*3.+time*1.6)+time)+.5*sin(p.y*43.-time*2.7+.86*p.x);
+      float wetness=smoothstep(-.85,.78,sin(p.x*.91+p.y*.42)+cos(p.y*2.72+sin(p.x*.71)));
+      uv.y+=river?.009*(wave+grain-.5):.013*(grain-.5);
+      uv.x+=river?.0017*wave:0.;
+      vec4 base=texture2D(tDiffuse,uv);
+      if(river)base.rgb*=vec3(.69,.85,.96);`).replace(
+        'blendOverlay( base.rgb, color ), 1.0','base.rgb, river?.66:.11+.27*wetness+.16*grain')
+    }
   });
   mirror.rotation.x=-Math.PI/2;
-  mirror.position.set(0,.015,depth/2+8);
+  mirror.position.y=.015;
   mirror.material.transparent=true;
   mirror.material.depthWrite=false;
   mirror.renderOrder=-2;
@@ -52,6 +78,7 @@ export function createScene(canvas) {
   renderer.shadowMap.autoUpdate=false;
   renderer.info.autoReset=false;
   const world=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.08,1200);
+  const capture=streetCapture(renderer,world);
   const target=new T.Vector3(), sun=new T.DirectionalLight(), ambient=new T.HemisphereLight();
   world.add(sun,sun.target,ambient);
   const viewport=document.getElementById('viewport');
@@ -166,6 +193,7 @@ export function createScene(canvas) {
   function update(s) {
     const changed=(...keys)=>keys.some(k=>state?.[k]!==s[k]);
     if(!changed(...Object.keys(s))) return;
+    capture.refresh();
     if(!changed(...Object.keys(s).filter(k=>k!=='height'))){
       block.scale.y=s.height/300;
       block.userData.height=s.floors*s.height/100;
@@ -184,29 +212,32 @@ export function createScene(canvas) {
     base.scale.set(width+3,.52,depth+3);
     base.position.y=-.26;
     if(surroundings){
+      capture.invalidate();
       remove(road);remove(city);remove(water);
-      const haze=new T.Color(s.night?(s.district===2?0x344c72:0x293950):s.season===2?0xe5d6d7:s.rain?0x9ea8af:0xe9d5bd);
+      const haze=new T.Color(s.night?(s.district===2?0x1d385d:0x1c2a43):s.season===2?0xd4e1eb:s.rain?0x9faeb9:s.season===1?0xf1d3ac:0xc2d5e0);
       world.fog=new T.FogExp2(haze,(s.rain?.008:.005)*Math.min(1,63/width));
-      ambient.color.set(s.night?0x92b7ff:0xd9e6ff);
-      ambient.groundColor.set(s.night?0x706568:0xbea58a);
-      ambient.intensity=s.night?.68:s.rain?2.36:1.72;
-      sun.color.set(s.night?0xadc7ff:s.rain?0xd4e1f4:0xffe2b9);
-      sun.intensity=s.night?.37:s.rain?.95:2.87;
+      ambient.color.set(s.night?0x8db6ff:s.rain?0xd5e6f4:0xbad7ff);
+      ambient.groundColor.set(s.night?0xa67662:s.season===2?0xd9e5ed:0xb99f85);
+      ambient.intensity=s.night?.67:s.rain?2.18:1.54;
+      sun.color.set(s.night?0x9ab8ed:s.rain?0xe4eeff:s.season===1?0xffd69a:0xffe9c7);
+      sun.intensity=s.night?.49:s.rain?1.12:3.72;
       renderer.shadowMap.enabled=sun.castShadow=s.quality>1;
-      sun.shadow.mapSize.setScalar(s.quality===3?2048:1024);
+      sun.shadow.mapSize.setScalar(s.quality===3?3072:1536);
       sun.shadow.map?.dispose();
       sun.shadow.map=null;
-      sun.shadow.normalBias=.045;
+      sun.shadow.normalBias=.032;
       sun.shadow.bias=-.00015;
       world.background=preview?studio:null;
       if(preview)world.fog=null;
       road=preview?new T.Group():street(s,width,depth);
       city=preview?new T.Group():district(s,width,depth,haze);
       world.add(city,road);
-      water=!preview && s.season!==2 && s.rain && s.quality>1 && gl.getExtension('EXT_color_buffer_float') ? puddles(depth,s.quality) : null;
+      const river=s.district===2;
+      water=!preview && s.season!==2 && (s.rain||river) && s.quality>1 && gl.getExtension('EXT_color_buffer_float')
+        ? puddles(depth,s.quality,river,s.rain) : null;
       if(water)world.add(water);
     }
-    const span=Math.max(width*.64,height*.75,32);
+    const span=Math.max(width*.72,height*.78,preview?32:51);
     sun.target.position.set(0,height*.4,0);
     sun.position.set(-112,98,93).add(sun.target.position);
     Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:420});
@@ -272,7 +303,7 @@ export function createScene(canvas) {
   };
   const observer=new ResizeObserver(()=>resize=true);
   for(const node of [viewport,canvas])observer.observe(node);
-  canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=resize=true;});
+  canvas.addEventListener('webglcontextrestored',()=>{capture.invalidate();renderer.shadowMap.needsUpdate=resize=true;});
   function frame(now){
     requestAnimationFrame(frame);
     if(document.hidden||gl.isContextLost())return;
@@ -288,10 +319,12 @@ export function createScene(canvas) {
         place();
       }
     }else{
+    if(water)water.material.uniforms.time.value=elapsed;
     road.userData.tick(elapsed);
     city.userData.tick(camera,elapsed,block.userData.height);
-    world.fog.density=(state.rain?.007:.0048)*Math.min(1,70/cameraDistance);
+    world.fog.density=(state.rain?.0063:state.night?.0034:.00375)*Math.min(1,70/cameraDistance);
     }
+    capture.capture(state,block.userData.depth,water);
     renderer.info.reset();
     renderer.render(world,camera);
     if(profile){
@@ -300,7 +333,7 @@ export function createScene(canvas) {
       const car=road.userData.car;
       canvas.dataset.profile=JSON.stringify({fps,quality:state.quality,calls:renderer.info.render.calls,
         triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,
-        ...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,cameraDistance,clearance,preview,district:state.district,zoomOutLimit,...city.userData.stats,parked:road.userData.parked,x:car?.position.x,angle:car?.userData.wheel.rotation.z,reflection:!!water});
+        ...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,cameraDistance,clearance,preview,district:state.district,zoomOutLimit,...city.userData.stats,parked:road.userData.parked,x:car?.position.x,angle:car?.userData.wheel.rotation.z,probe:!!reflections.probeReady.value,reflection:!!water});
     }
   }
   requestAnimationFrame(frame);

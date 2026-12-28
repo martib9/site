@@ -1,3 +1,4 @@
+import { stonework } from './surfaces.js';
 import * as T from './three.js';
 
 // Share geometry across playground components and overhead line supports.
@@ -84,7 +85,7 @@ export function courtyard(group,width,depth,quality,autumn,random) {
     new T.LineBasicMaterial({color:0x252928,transparent:true,opacity:.6,depthWrite:false}));
   group.add(wires);
   for(const [items,geometry] of [[boards,new T.BoxGeometry()],[posts,new T.CylinderGeometry(1,1,1,8)],[rings,new T.TorusGeometry(.34,.115,6,14)]]){
-    const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),items.length);
+    const mesh=new T.InstancedMesh(geometry,stonework(new T.MeshLambertMaterial()),items.length);
     items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c));});
     mesh.receiveShadow=true;mesh.castShadow=quality>1;
     group.add(mesh);
@@ -134,12 +135,27 @@ export function courtyard(group,width,depth,quality,autumn,random) {
 
 // A small articulated rig in metres. Clothing, hands, shoes and faces share
 // one instanced mesh. Each figure follows a path at its own stride cadence.
-export function residents(group,s,depth) {
+export function residents(group,s,width,depth) {
   const count=s.quality===1?20:36;
   const forms=new T.InstancedMesh(new T.SphereGeometry(1,8,6),
     new T.MeshLambertMaterial(),(count+5)*22);
   forms.frustumCulled=false;
   forms.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  if(s.night){
+    forms.material.onBeforeCompile=shader=>{
+      shader.uniforms.street={value:new T.Vector2(depth/2+5.4,Math.min(width*.37,10))};
+      shader.vertexShader='uniform vec2 street; varying float lamp;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        vec2 delta=instanceMatrix[3].xz-street.yx;
+        delta.x=mod(delta.x+12.,24.)-12.;
+        lamp=exp(-dot(delta,delta)*.023)*(.6+.4*normal.y);
+      `);
+      shader.fragmentShader='varying float lamp;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        outgoingLight+=diffuseColor.rgb*vec3(.92,.56,.27)*lamp;
+        #include <opaque_fragment>
+      `);
+    };
+  }
   group.add(forms);
   const shadows=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0x151423,transparent:true,opacity:.27,depthWrite:false}),count+5);

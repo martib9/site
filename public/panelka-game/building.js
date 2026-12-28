@@ -1,3 +1,5 @@
+import { reflections, probeGLSL } from './lighting.js';
+import { details, stonework } from './surfaces.js';
 import * as THREE from './three.js';
 
 // Architectural interpretations. One section spans five bays, with the
@@ -23,19 +25,21 @@ const finishes = 'dfd4b8 b1bdbb 93ac91 dfac80 c37761 a1afc5 838e99 b4a1a1 d9c07e
 const hash = n => THREE.MathUtils.euclideanModulo(Math.sin(n * 17.331 + 87.59) * 43758.54, 1);
 const tiles = new Map();
 
-// Cache the CPU canvases only. GPU resources belong to each scene.
+// The catalogue, editable block and adjoining residential rows share a
+// bounded set of immutable textures across changes of district and weather.
 function paint(key, w, h, draw) {
   if (!tiles.has(key)) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     draw(canvas.getContext('2d'));
-    tiles.set(key, canvas);
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    map.userData.shared = true;
+    tiles.set(key, map);
   }
-  const map = new THREE.CanvasTexture(tiles.get(key));
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+  return tiles.get(key);
 }
 
 function panel(worn, brick) {
@@ -200,9 +204,12 @@ function furnishings() {
   });
 }
 
-function roomMaterial(night, rain, snow, tower) {
+export function roomMaterial(night, rain, snow, tower) {
   return new THREE.ShaderMaterial({
+    fog:true,
     uniforms: {
+      ...reflections,
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       rooms: { value: roomAtlas() },
       streets: { value: surroundings(night,snow) },
       furniture: { value: furnishings() },
@@ -211,23 +218,29 @@ function roomMaterial(night, rain, snow, tower) {
       wet: { value: Number(rain) }
     },
     vertexShader: `
-      varying vec3 eye, centre;
+      #include <fog_pars_vertex>
+      varying vec3 eye, centre, bounce;
       varying vec2 coord;
       varying vec3 style;
       void main() {
         mat4 m = modelMatrix * instanceMatrix;
         vec4 p = m * vec4(position, 1.);
         vec3 ray = cameraPosition - p.xyz;
+        bounce=reflect(-ray,normalize(m[2].xyz));
         eye = vec3(dot(ray, normalize(m[0].xyz)), ray.y, dot(ray, normalize(m[2].xyz)));
         centre = vec3(dot(p.xyz, normalize(m[0].xyz)), p.y, 0.);
         coord = uv;
         style = instanceColor;
-        gl_Position = projectionMatrix * viewMatrix * p;
+        vec4 mvPosition = viewMatrix * p;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }`,
     fragmentShader: `
+      #include <fog_pars_fragment>
+      ${probeGLSL}
       uniform sampler2D rooms, streets, furniture;
       uniform float night, wet, tower;
-      varying vec3 eye, style, centre;
+      varying vec3 eye, style, centre, bounce;
       varying vec2 coord;
       void main() {
         // Trace the view from the pane to the nearest wall, floor or ceiling.
@@ -266,11 +279,15 @@ function roomMaterial(night, rain, snow, tower) {
         vec2 reflected = centre.xy - eye.xy * 41. / max(eye.z,4.);
         vec2 uv=vec2(fract(reflected.x/232.),clamp(.37 + reflected.y/115.,.01,.99));
         vec3 reflection=texture2D(streets,uv).rgb;
-        float fresnel=.14 + .84 * pow(1.-clamp(v.z,0.,1.),4.);
+        if(probeReady>.5) {
+          vec3 reflectedScene=textureCube(streetProbe,bounce, .56).rgb;
+          reflection=mix(reflection,reflectedScene,.71);
+        }
+        float fresnel=.18 + .84 * pow(1.-clamp(v.z,0.,1.),4.);
         float reflectance=fresnel + .13 * wet + tower*.29 + style.b*.07;
         reflection*=mix(vec3(1.),vec3(.67,.87,1.),tower);
         color=mix(color,reflection,clamp(reflectance,0.,.94)*(1.-style.r*.56));
-        color+=.065 * (1.-night) * vec3(.28,.48,.62) * (.75+tower*.6);
+        color+=.029 * (1.-night) * vec3(.28,.48,.62) * (.75+tower*.6);
         // Rare sun glints fall across individual panes.
         float glint=max(0.,dot(v,normalize(vec3(.59,-.34,1.))));
         color+=vec3(.85,.65,.38)*pow(glint,185.)*(1.-night)*(1.-wet);
@@ -291,6 +308,7 @@ function roomMaterial(night, rain, snow, tower) {
         color *= mix(.18, 1., smoothstep(.021 - px * .5, .021 + px * .5, border));
         gl_FragColor = vec4(color, 1.);
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }`
   });
 }
@@ -299,6 +317,7 @@ function roomMaterial(night, rain, snow, tower) {
 // size. Different panel rows pick different washes and drip patterns.
 function ageing(material, worn, night) {
   material.onBeforeCompile=shader=>{
+    details(shader);
     shader.vertexShader='varying vec2 localUV; varying vec3 localPosition; varying float wallSeed;\n'+shader.vertexShader;
     shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
       #include <uv_vertex>
@@ -315,6 +334,8 @@ function ageing(material, worn, night) {
       float y=localPosition.y;
       float u=localPosition.x+localPosition.z;
       float grime=sin(u*2.7+sin(u*3.1)+sin(y*1.6))*.5+.5;
+      vec3 plaster=surface(vec2(0.,1.),vec2(u*.34+.32*wallSeed,-y*.32));
+      diffuseColor.rgb*=clamp(1.+(plaster.g-.68)*${worn?'1.85':'.93'},.48,1.35);
       float foot=1.-smoothstep(.15,2.+grime,y);
       diffuseColor.rgb*=1.-foot*.28;
       ${worn ? `
@@ -370,7 +391,7 @@ export function building(s) {
   const materials = {
     wall: s.quality===1 ? new THREE.MeshLambertMaterial({map:surface})
       : new THREE.MeshStandardMaterial({map:surface,bumpMap:surface,bumpScale:.0018,roughness:rain?.68:.91}),
-    trim: new THREE.MeshLambertMaterial({map:patina(worn)}),
+    trim: stonework(new THREE.MeshLambertMaterial({map:patina(worn)})),
     light: new THREE.MeshBasicMaterial(),
     ...(terrace ? {
       glass:new THREE.MeshLambertMaterial({transparent:true,opacity:.39,depthWrite:false,side:THREE.DoubleSide}),
@@ -407,11 +428,12 @@ export function building(s) {
   }
   // Cornices accumulate snow on the most exposed surfaces only.
   const snow=0xe6edf2;
+  const accentLamp=night?0xffdc9a:0xc2b7a4;
   const exposed=(x,y,z,w,h,d,color)=>{
     box(x,y,z,w,h,d,color);
     if(winter)box(x,y+h/2+.033,z,w+.025,.07,d+.025,snow);
   };
-  const fullDetail=s.quality!==1 && floors*entrances<115;
+  const fullDetail=s.quality!==1 && floors*entrances<115 && !s.simplifyTrim;
   const stone=type===12?0xefe2c7:0xd9cbb0;
   const bronze=0x5c4d42;
   function classicBay(x,y,seed,withBalcony,k){
@@ -528,9 +550,25 @@ export function building(s) {
       box(x+1.18*d,1.22,1.28,.27,2.45,.27,stone);
       box(x+1.18*d,2.33,1.28,.42,.22,.42,stone);
     }
-    if(night)put('spill',x,.26,1.28,3.05,1,3.4,0xffaf55);
-    put('light', x, 2.43, .6, .76, .07, .19, 0xffe6ae);
-    sign('door' + e, x + 1.07, 1.84, .04, .48, .34, String(e + 1), '#164260', '#ffffff');
+    if(night){
+      put('spill',x,.26,1.45,3.22,1,4.2,0xffaf55);
+      put('spill',x,.02,2.1,5.4,1,4.5,0xffb258);
+      put('wash',x,1.41,.335,3.1,2.26,0,0xffc36f);
+    }
+    if(!s.simplifyTrim){
+      // Painted entry casing, intercom and panel joints.
+      for(const side of [-1,1]){
+        box(x+side*.82,1.35,.17,.08,2.23,.12,0x3c5453);
+        box(x+side*1.14,2.35,.52,.06,.085,.94,0x4d5153);
+      }
+      box(x-.94,1.36,.1,.16,.34,.15,0x313336);
+      box(x-.94,1.43,.18,.1,.07,.02,0x8db0a4);
+      for(let j=0;j<3;j++)box(x-.94,1.36-j*.05,.18,.082,.016,.02,0xb6b8ad);
+      box(x,2.43,.62,.94,.096,.27,0x494848);
+      box(x,2.36,.62,.76,.072,.19,accentLamp);
+    }
+    put('light', x, 2.35, .63, .76, .07, .19, 0xffe6ae);
+    if(!s.neighbour)sign('door' + e, x + 1.07, 1.84, .04, .48, .34, String(e + 1), '#164260', '#ffffff');
   }
   function balcony(x, y, seed) {
     const full = [1,3,6,7].includes(type);
@@ -555,7 +593,15 @@ export function building(s) {
     if(!glazed && winter)box(x,y+1.17,d-.04,w+.03,.07,.155,snow);
     if(!glazed && fullDetail && hash(seed+4)>.58){
       box(x-w*.18,y+1.18,d-.08,w*.43,.24,.22,0x8c4930);
-      if(!winter)for(let i=0;i<4;i++)box(x-w*.33+i*w*.1,y+1.35,d-.08,.2,.11+hash(i+seed)*.22,.18,0x506447);
+      if(!winter){
+        if(!materials.shrub)materials.shrub=new THREE.MeshLambertMaterial({flatShading:true});
+        for(let i=0;i<6;i++){
+          const bud=x-w*.36+i*w*.07;
+          const h=.085+hash(i+seed)*.124;
+          put('shrub',bud,y+1.31,d-.08,.169,h,.147,i%2?0x465b2a:0x708338);
+          if(i%2===0)put('shrub',bud,y+1.31+h,d-.021,.085,.069,.076,seed%2?0xdf5642:0xe98e83);
+        }
+      }
     }
     if (y + 3 === top) exposed(x, y + 2.94, d/2, w, .12, d, cap);
   }
@@ -601,7 +647,7 @@ export function building(s) {
             oz=dir*(half+extra-.04);
             box(x,y+1.5,-extra/2,bay,3,extra,concrete,.82);
           }
-          const seed = e * 1013 + k * 211 + f * 13 + (dir === 1 ? 1 : 13007);
+          const seed = (s.neighbour || 0) * 1429 + e * 1013 + k * 211 + f * 13 + (dir === 1 ? 1 : 13007);
           const shop = !f && dir === 1 && s.shop && k < 2;
           const hasBalcony = f > 0 && balconies.includes(k) && (dir === 1 || k < 2 || type === 3);
           put('wall', x, y + 1.5, .006, bay, 3, 0, paint,
@@ -640,7 +686,7 @@ export function building(s) {
   }
 
   // Glazed ceramic tesserae form a sunburst between the end-wall windows.
-  if(type<10){
+  if(type<10 && !s.neighbour){
   const mosaic=paint('sunburst',384,768,c=>{
     c.fillStyle='#504b40';c.fillRect(0,0,384,768);
     for(let i=0;i<48;i++)for(let j=0;j<96;j++){
@@ -686,12 +732,20 @@ export function building(s) {
     }
     const muralHeight=Math.min(top-3.1,10);
     const muralWidth=Math.min(length*.46,muralHeight*.55);
-    if(type<10)put('mosaic',0,top*.5+.65,.035,muralWidth,muralHeight,0,0xffffff);
-    if(!tower && !historic)sign('block', 0, top*.5-muralHeight*.5-.13, .044, 2.09, 1.07, '24', '#204159', '#fdfbf4');
+    if(materials.mosaic)put('mosaic',0,top*.5+.65,.035,muralWidth,muralHeight,0,0xffffff);
+    if(!tower && !historic && !s.neighbour)sign('block', 0, top*.5-muralHeight*.5-.13, .044, 2.09, 1.07, '24', '#204159', '#fdfbf4');
   }
 
   angle = ox = oz = 0;
   box(0, top + .025, 0, width - .14, .08, half * 2 - .12, winter?snow:dark);
+  if(!pitched && !winter && !historic){
+    // Bitumen rolls, perimeter flashing and a cable run across the roof.
+    for(let i=1;i<half*2-.25;i++)
+      box(0,top+.071,i-half,width-.31,.016,.038,0x202426);
+    box(0,top+.138,half-1.44,width-.59,.074,.115,0x767572);
+    for(let dx=1-width/2;dx<width/2;dx+=3.2)
+      box(dx,top+.115,half-1.44,.14,.118,.24,0x48494a);
+  }
   for (let e = 0; e < entrances; e++) {
     const x = (e + .5) * span - width/2;
     if(tower){
@@ -744,6 +798,11 @@ export function building(s) {
       box(x, top + 1, 0, 3.8, 2, 3.45, concrete, .78);
       exposed(x, top + 2.06, 0, 4.12, .16, 3.7, dark);
       box(x - .94, top + .97, 1.76, 1.03, 1.91, .1, 0x444948);
+      for(const side of [-1,1]){
+        for(let l=0;l<4;l++)box(x+.57,top+.91+l*.14,side*1.742,1.16,.08,.063,0x46484a);
+        box(x+side*1.75,top+1.06,1.744,.078,2.04,.061,0x737572);
+      }
+      box(x-1.16,top+1.02,1.834,.045,.32,.067,ivory);
       box(x + 1.43, top + 3.8, -.79, .055, 3.45, .055, dark);
       for (let j = 0; j < 3; j++) box(x + 1.43, top + 5.42 - j * .34, -.79, 1.76 - j * .39, .042, .042, dark);
       for (const dx of [-5, 5]) {
@@ -766,6 +825,7 @@ export function building(s) {
       g.addColorStop(0,'white');g.addColorStop(.4,'#ffdea477');g.addColorStop(1,'#ffdfaa00');
       c.fillStyle=g;c.fillRect(0,0,128,128);
     });
+    materials.wash=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,opacity:.32,blending:THREE.AdditiveBlending});
     materials.spill=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false,opacity:.5,blending:THREE.AdditiveBlending});
   }
   for (const [kind, {matrices, colors}] of batches) {
