@@ -180,7 +180,7 @@ export function street(s, width, depth) {
     const edge = 3.8*sign;
     for (let j=0; j<12; j++) {
       const x = -11+2*j;
-      const shade = [0x88847b,0x848078,0x8c877f][j%3];
+      const shade = s.season===2 ? 0xb9c0c6 : [0x88847b,0x848078,0x8c877f][j%3];
       verge.box(shade,x,.022,edge+sign*1.18,1.993,.216,2.04);
       verge.box(0xada99f,x,.031,edge+sign*.08,1.988,.238,.16);
     }
@@ -264,6 +264,31 @@ export function street(s, width, depth) {
   });
   group.userData.car = traffic[0];
   const local = new THREE.Matrix4(), mirror = new THREE.Matrix4().makeRotationY(Math.PI);
+  // Parallel bays along the play street and a second row behind the house.
+  const bays=[];
+  for(const side of [-1,1]){
+    for(let i=0;i<5;i++)bays.push([side*(side>0?22:10)+side*i*5.95,center+8.1]);
+    for(let i=0;i<4;i++)bays.push([side*(4.4+i*6.2),-depth/2-3.85]);
+  }
+  group.userData.parked=bays.length;
+  const stationary=bodies.map(item=>repeat(item.geometry,paint,bays.length));
+  stationary.forEach(mesh=>{mesh.count=0;mesh.castShadow=true;});
+  const tyres=repeat(wheels.geometry,lambert,bays.length*4);
+  const contact=pool(0,.84,bays.length);
+  const slab=repeat(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial({color:s.season===2?0xa9b3bf:0x62615b}),bays.length);
+  const parkedLamps=repeat(signals.geometry,new THREE.MeshBasicMaterial({vertexColors:true,color:0x67696a}),bays.length);
+  bays.forEach(([x,z],i)=>{
+    const pose=new THREE.Matrix4().makeRotationY((i%3?0:Math.PI)+Math.sin(i*12)*.038).setPosition(x,.018,z);
+    const body=stationary[[2,1,3,0,1,2,0,3,2,1,3,0,1,2,3,0,2,1][i]];
+    body.setMatrixAt(body.count++,pose);
+    parkedLamps.setMatrixAt(i,pose);
+    slab.setMatrixAt(i,matrix.makeScale(5.96,.052,3.8).setPosition(x,-.013,z));
+    contact.setMatrixAt(i,matrix.makeScale(6.7,1,3.2).setPosition(x,.035,z));
+    for(let j=0;j<4;j++){
+      local.makeRotationY(j<2?0:Math.PI).setPosition(j%2?-1.34:1.34,radius,j<2?.79:-.79);
+      tyres.setMatrixAt(4*i+j,matrix.multiplyMatrices(pose,local));
+    }
+  });
   group.userData.tick = seconds => {
     for(let i=0;i<count;i++) {
       const car = traffic[i], sign = i<perLane ? 1 : -1;

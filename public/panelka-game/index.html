@@ -5,27 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#191c20">
   <base href="/panelka-game/">
-  <title>Панелька — конструктор домов</title>
-  <link rel="icon" href="data:,">
+  <title>Панелька — 3D-конструктор домов Москвы</title>
+  <meta name="description" content="Постройте свой московский дом в 3D. Выберите панельку, сталинку или современную башню, настройте фасад, двор, погоду и свет в окнах.">
+  <meta property="og:title" content="Панелька — 3D-конструктор домов Москвы">
+  <meta property="og:description" content="От доходного дома до стеклянной башни. Соберите свой дом и посмотрите, как он меняется в разное время года.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="ui.js"></script>
   <script type="module" src="game.js"></script>
 </head>
-<body>
+<body data-step="intro">
   <canvas id="city" tabindex="0" aria-label="Двор с панельным домом" aria-describedby="cameraHints"></canvas>
   <div id="viewport" aria-hidden="true"></div>
-  <header>
-    <h1>
-      <svg viewBox="0 0 34 36" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 34V8L21 2v32H1ZM24 3l9 5v26h-9ZM5 11h4v4H5zm8-2h4v4h-4zM5 19h4v4H5zm8-2h4v4h-4zM5 27h4v4H5zm8-2h4v4h-4z"/></svg>
-      <span>Панелька</span>
-    </h1>
-    <button id="mission" class="glass" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 21V4q3-2 7 0t7 0v10q-3 2-7 0t-7 0"/></svg>Задания</button>
-  </header>
-  <div id="challenge" class="glass" hidden>
-    <div id="brief"></div>
-    <button id="check">Проверить</button>
+  <div id="intro">
+    <h1><img src="favicon.svg" alt="">Панелька</h1>
+    <p>Выберите дом и район. Настройте фасад, двор и погоду.</p>
+    <button id="start" class="primary">Начать <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
   </div>
-  <div class="camera glass" role="group" aria-label="Камера">
+  <div id="setup" hidden>
+    <nav aria-label="Выбор дома и района">
+      <button id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M11 4l-8 8 8 8"/></svg>Назад</button>
+      <span id="stepCount" aria-live="polite">1 / 2</span>
+    </nav>
+    <div class="chooser" id="types" hidden>
+      <h2 tabindex="-1"><img src="favicon.svg" alt="">Выберите дом</h2>
+      <div class="type-picker">
+        <select id="previewType" aria-label="Тип дома"></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </div>
+      <p id="typeNotes" aria-live="polite"></p>
+      <div class="carousel">
+        <button id="prevType" aria-label="Предыдущий дом"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M11 4l-8 8 8 8"/></svg></button>
+        <div id="miniatures" role="group" aria-label="Макеты домов"></div>
+        <button id="nextType" aria-label="Следующий дом"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+      </div>
+      <div id="typeCount"></div>
+      <button id="chooseType" class="primary">Выбрать район <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+    </div>
+    <div class="chooser" id="districts" hidden>
+      <h2 tabindex="-1"><img src="favicon.svg" alt="">Выберите район</h2>
+      <div class="areas">
+        <button data-district="0"><img alt="" src="district-0.webp" loading="lazy"><span>СПАЛЬНИК<small>Панельные кварталы и зелёные дворы</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+        <button data-district="1"><img alt="" src="district-1.webp" loading="lazy"><span>ЦАО<small>Кремль и Большой театр</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+        <button data-district="2"><img alt="" src="district-2.webp" loading="lazy"><span>МАЖОР<small>Москва-Сити и Третье кольцо</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+        <button data-district="3"><img alt="" src="district-3.webp" loading="lazy"><span>заМКАДышь<small>Новые кварталы за МКАД</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+      </div>
+    </div>
+    <div id="spinHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12a10 10 0 0 1 19-4l1 4m0-5v5h-5m5 0a10 10 0 0 1-19 4l-1-4m0 5v-5h5"/></svg><span>Вращайте модель</span></div>
+  </div>
+  <header hidden>
+    <div class="wordmark"><img src="favicon.svg" alt=""><span>Панелька</span></div>
+    <div class="glass tools">
+      <button id="catalog" title="Открыть каталог домов"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l7-3v16m0-12 9 2v10M2 21h20M7 10v1m0 3v1m8-1v1"/></svg>Дома</button>
+      <button id="location" title="Выбрать район"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Спальник</span></button>
+    </div>
+  </header>
+  <div hidden class="camera glass" role="group" aria-label="Камера">
     <button id="minus" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
     <button id="plus" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
     <button id="home" aria-label="Вернуть исходный вид" title="Вернуть исходный вид"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
@@ -37,7 +72,7 @@
       <span class="touch">Вращайте вид одним пальцем, сдвигайте двумя. Разведите пальцы, чтобы приблизить дом.</span>
     </div>
   </div>
-  <main class="glass">
+  <main class="glass" hidden>
     <div class="bar">
       <div role="group" aria-label="Настройки дома">
         <button data-tab="house" aria-pressed="true" aria-controls="house">Дом</button>
@@ -47,7 +82,7 @@
       <button id="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 2.4 8.4"/></svg></button>
     </div>
     <section id="house" aria-label="Дом">
-      <label class="line" for="type">Серия дома
+      <label class="line" for="type">Тип дома
         <select id="type">
           <option value="0">1-464</option>
           <option value="1">121</option>
@@ -59,6 +94,10 @@
           <option value="7">II-49</option>
           <option value="8">П-46</option>
           <option value="9">П-44Т</option>
+          <option value="10">Стеклянная башня</option>
+          <option value="11">Террасный дом</option>
+          <option value="12">Доходный дом</option>
+          <option value="13">Сталинка</option>
         </select>
       </label>
       <div class="slider"><label for="floors">Этажи</label><output for="floors">7</output>
@@ -94,11 +133,12 @@
         <select id="season">
           <option value="0">Лето</option>
           <option value="1" selected>Осень</option>
+          <option value="2">Зима</option>
         </select>
       </label>
       <div class="toggles">
         <label>Ночь<input type="checkbox" id="night"></label>
-        <label>Дождь<input type="checkbox" id="rain"></label>
+        <label><span id="weatherLabel">Дождь</span><input type="checkbox" id="rain"></label>
       </div>
       <div class="slider"><label for="lights">Свет в окнах</label><output for="lights">55%</output>
         <input type="range" id="lights" min="0" max="100" value="55">

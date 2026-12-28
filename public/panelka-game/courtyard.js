@@ -131,3 +131,92 @@ export function courtyard(group,width,depth,quality,autumn,random) {
     body.instanceMatrix.needsUpdate=wings.instanceMatrix.needsUpdate=true;
   };
 }
+
+// A small articulated rig in metres. Clothing, hands, shoes and faces share
+// one instanced mesh. Each figure follows a path at its own stride cadence.
+export function residents(group,s,depth) {
+  const count=s.quality===1?20:36;
+  const forms=new T.InstancedMesh(new T.SphereGeometry(1,8,6),
+    new T.MeshLambertMaterial(),(count+5)*22);
+  forms.frustumCulled=false;
+  forms.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  group.add(forms);
+  const shadows=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0x151423,transparent:true,opacity:.27,depthWrite:false}),count+5);
+  shadows.frustumCulled=false;
+  group.add(shadows);
+  const cloth=[0x903d32,0x354651,0xd39844,0x455448,0x292b37,0x9b7c65,0x738a97,0x5d4558];
+  const skin=[0xc99471,0xe3b48e,0x976548,0xd9a17c];
+  const hair=[0x33231a,0x5d4035,0xa4845e,0x292728];
+  const root=new T.Matrix4(),local=new T.Matrix4(),pose=new T.Object3D();
+  const color=new T.Color(), play=depth/2+20;
+  let index=0,paint=true;
+  function part(x,y,z,rx,ry,rz,c,tilt=0){
+    pose.position.set(x,y,z);
+    pose.rotation.set(tilt,0,0);
+    pose.scale.set(rx,ry,rz);
+    pose.updateMatrix();
+    forms.setMatrixAt(index,local.multiplyMatrices(root,pose.matrix));
+    if(paint)forms.setColorAt(index,color.set(c));
+    index++;
+  }
+  function person(i,x,y,z,yaw,scale,phase,child=false,kick=0) {
+    const stride=Math.sin(phase),lift=Math.abs(Math.cos(phase));
+    const shirt=child?[0xdd5242,0xf6c02f,0x497dbf,0xca4565,0x248278][i-count]:cloth[(i*3)%8];
+    const pants=i%2?0x22334b:0x343338, face=skin[i%4];
+    root.makeRotationY(yaw).setPosition(x,y+.028*scale*lift,z);
+    root.scale(pose.scale.setScalar(scale));
+    shadows.setMatrixAt(i,local.makeScale(.31*scale,1,.47*scale).setPosition(x,y+.008,z));
+    const heavy=s.season===2;
+    part(0,1.18,0,heavy?.265:.227,.365,heavy?.181:.148,shirt);
+    part(0,1.39,.015,.254,.142,.144,shirt);
+    part(0,.965,0,.207,.142,.14,pants);
+    part(0,1.53,0,.078,.115,.08,face);
+    part(0,1.67,.02,.114,.146,.119,face);
+    part(0,1.75,-.004,.127,.097,.139,heavy?cloth[(i+2)%8]:hair[i%4]);
+    if(i%3===0)part(0,1.24,-.174,.17,.22,.077,0x473b32);
+    if(heavy)part(0,1.49,0,.154,.075,.148,cloth[(i+3)%8]);
+    for(const side of [-1,1]){
+      const thigh=side*stride*.43+(side===1?kick:0);
+      const shin=thigh-.62*Math.max(0,side*Math.cos(phase));
+      const ax=side*.105,knee=.94-.425*Math.cos(thigh),kz=.425*Math.sin(thigh);
+      part(ax,(.94+knee)/2,kz/2,.103,.257,.107,pants,-thigh);
+      const foot=Math.max(.083,knee-.432*Math.cos(shin)),fz=kz+.432*Math.sin(shin);
+      part(ax,(knee+foot)/2,(kz+fz)/2,.077,.251,.082,pants,-shin);
+      part(ax,foot-.01,fz+.047,.086,.073,.15,i%3?0x242329:0xc2bbb1);
+      const arm=-side*stride*.43;
+      const ex=side*.255,ey=1.39-.3*Math.cos(arm),ez=.3*Math.sin(arm);
+      part(ex,1.39-(1.39-ey)*.5,ez*.5,.076,.187,.079,shirt,-arm);
+      const hy=ey-.266*Math.cos(arm+.38),hz=ez+.266*Math.sin(arm+.38);
+      part(ex,(hy+ey)/2,(hz+ez)/2,.062,.157,.068,s.season===0?face:shirt,-arm-.38);
+      part(ex,hy,hz,.054,.072,.054,face);
+    }
+  }
+  group.userData.stats={walkers:count,children:5};
+  return time=>{
+    index=0;
+    for(let i=0;i<count;i++){
+      const side=i%2?1:-1, direction=i%4<2?1:-1;
+      const speed=1.02+((i*13)%7)*.09;
+      const distance=time*speed;
+      const x=direction*((i*37.19+distance+62)%124-62);
+      const z=depth/2+8+side*(4.62+(direction+1)*.43);
+      person(i,x,.135,z,direction*Math.PI/2,.89+(i%6)*.035,distance*4.55+i);
+    }
+    // Two children trade a ball, three follow a loop around the sandpit.
+    const ball=Math.sin(time*1.78);
+    for(let i=0;i<2;i++){
+      const side=i?1:-1;
+      person(count+i,5+side*2.35,0,play-2.95,-side*Math.PI/2,.68,
+        .15*Math.sin(time*4),true,.78*Math.pow(Math.max(0,side*ball),18));
+    }
+    for(let i=0;i<3;i++){
+      const a=time*.82+i*2.094;
+      person(count+2+i,5+2.55*Math.cos(a),0,play+1+2.4*Math.sin(a),-a,.62+i*.036,time*11+i,true);
+    }
+    root.identity();
+    part(5+1.98*ball,.145+.34*(1-ball*ball),play-2.94,.145,.145,.145,0xe0ded2);
+    forms.count=index;forms.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true;
+    paint=false;
+  };
+}

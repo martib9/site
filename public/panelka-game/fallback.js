@@ -387,14 +387,8 @@ export function createScene(canvas) {
     }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const bounds = viewport.getBoundingClientRect();
-    const top = Math.max(
-      bounds.top,
-      document.querySelector("#challenge").getBoundingClientRect().bottom + 4,
-    );
-    const bottom = Math.min(
-      bounds.bottom,
-      document.querySelector(".camera").getBoundingClientRect().top,
-    );
+    const top = bounds.top;
+    const bottom = bounds.bottom;
     const v = {
       left: bounds.left,
       width: bounds.width,
@@ -539,7 +533,7 @@ export function createScene(canvas) {
   }
   function magnify(step) {
     const last = zoom;
-    zoom = limit(zoom * 1.25 ** step, 0.7, 5);
+    zoom = limit(zoom * 1.25 ** step, 0.85, 5);
     dx *= zoom / last;
     dy *= zoom / last;
     queue();

@@ -1,27 +1,41 @@
-# Panelka · Game design document
+# Panelka · Architectural builder
 
-[Play at /panelka-game](https://martib.app/panelka-game) · Single player · Russian interface · Silent
+[Open Panelka](https://martib.app/panelka-game) · Single player · Russian interface · Silent
 
 ## Design intent
 
-Build a familiar apartment block, then see how the same courtyard feels when the lights come on. A player can explore freely or satisfy three short architectural briefs. A useful first experiment is to save the daytime building, switch to night, turn on the rain and compare the two views.
+Start with an architectural miniature and turn it into a place someone could live. Try a different façade, watch a resident walk past the entrance or compare the courtyard in summer and winter. Every design is editable. There are no assigned buildings, scores or completion criteria.
 
-[Valery Gorbunov’s Reel](https://www.instagram.com/reel/Dhb_aJfKMWy/) inspired the building controls. The 3D edition keeps the Russian interface, comparison workflow and three original briefs from the [first release](https://github.com/martib9/site/commit/4934833ed77a71b144402acab6a00d2f653180b8). A player can circle the building, look into lit rooms and watch cars pass the entrances. The intended atmosphere combines cool concrete, weathered finishes and pools of warm light. Rooms are visible from outside. The game has no walking mode or structural simulation.
+[Valery Gorbunov’s Reel](https://www.instagram.com/reel/Dhb_aJfKMWy/) inspired the original generator controls. The 3D builder keeps the comparison workflow from the [first release](https://github.com/martib9/site/commit/4934833ed77a71b144402acab6a00d2f653180b8). The player observes rooms from outside, orbits the building and watches life in the surrounding district.
 
-## Core loop
+## First visit
 
-1. Start in free build with an editable draft B. Choose a tab and change a parameter. The readout and scene follow the input without an apply step.
-2. Inspect the change by moving the camera. Save a favorite configuration as A, continue editing B and toggle between them with the same camera controls.
-3. Optionally select **Задания**, match the brief and press **Проверить**. A failed check names the first unmet condition. Correct it and retry without losing work. There is no timer, currency, score or retry limit.
-4. Complete three briefs to return to free build with the finished design. Reopen **Задания** for another run or reset the entire session.
+1. Open the introduction and start the builder.
+2. Browse the fourteen building types. Rotate a miniature to inspect the roof, silhouette and façade, then confirm the selection.
+3. Choose one of four neighbourhoods. The selected building appears in that district.
+4. Edit the building, adjust its surroundings and inspect the scene from any angle. Use **Дома** to explore another type or select the location name to reopen the district list. **Назад** or Escape backs out without applying the preview.
+5. Save a version as A, edit the draft B and compare them. Try saving a summer scene, choosing winter and turning on snow before switching back to A.
+
+## Neighbourhoods
+
+| Name | Architectural direction |
+| --- | --- |
+| СПАЛЬНИК · Sleeper | Residential slabs surrounding a shared playground, trees, paths and local amenities. |
+| ЦАО · TSAO | Central Moscow, with pre-revolutionary apartment houses near the Kremlin and Bolshoi Theatre. |
+| МАЖОР | Contemporary towers and the Moscow City skyline near the Third Ring Road. |
+| заМКАДышь | Developments beyond the Moscow Ring Road, with more open land between groups of buildings. |
+
+The first district choice sets the initial atmosphere. Sleeper opens in summer, TSAO in autumn, Moscow City on a summer night and the outer district in falling snow. Reopening the location picker keeps the building settings. Saving A captures its district and weather.
 
 ## Building rules
 
+Catalogue choices load representative starting dimensions. For example, **Доходный дом** opens at five floors and two entrances, while **Сталинка** opens at eight floors and three entrances. Both use a 350 cm storey height. The table shows the defaults after a reset.
+
 | Tab | Choices | Initial state |
 | --- | --- | --- |
-| Дом | 10 series, 2–25 floors, 1–10 entrances, storey height 250–400 cm in 5 cm steps | 1-464, 7 floors, 3 entrances, 300 cm |
+| Дом | 14 types, 2–25 floors, 1–10 entrances, storey height 250–400 cm in 5 cm steps | 1-464, 7 floors, 3 entrances, 300 cm |
 | Фасад | One of 15 finishes, optional shop and wear, one open entrance by number or 0 for all closed | Ivory, no shop, wear on, all closed |
-| Двор | Summer or autumn, night and rain independently on or off, window lighting 0–100%, graphics quality | Autumn, dry daytime, 55%, automatic quality |
+| Двор | Summer, autumn or winter, night and precipitation independently on or off, window lighting 0–100%, graphics quality | Autumn, dry daytime, 55%, automatic quality |
 
 ### Storey height
 
@@ -35,9 +49,9 @@ Build a familiar apartment block, then see how the same courtyard feels when the
 
 For a visual comparison, save the 250 cm version as A, move only the height slider to 400 cm and compare from the same angle. The building should look taller relative to the cars. Inspect a corner and a window stack for continuous walls.
 
-### Series guide
+### Building guide
 
-The names indicate architectural influences. The adjustable combinations are interpretations of apartment blocks. Exact historical plans are outside the scope of the game.
+The models interpret the distinguishing features of each period or series. Their adjustable dimensions may differ from historical floor plans.
 
 | Series | Identifying geometry |
 | --- | --- |
@@ -51,47 +65,43 @@ The names indicate architectural influences. The adjustable combinations are int
 | II-49 | Offset stacks and horizontal bands |
 | П-46 | Recessed central stairwell |
 | П-44Т | Angular bay windows and hipped roof |
+| Стеклянная башня | Modern high-rise with glazed bays |
+| Террасный дом | Contemporary stepped terraces |
+| Доходный дом | Pre-revolutionary apartment house with decorative trim |
+| Сталинка | Monumental masonry façade with classical detailing |
 
 ### Linked controls
 
-Reducing the entrance count clamps the selected door to the new maximum. Increasing it again leaves the current door selected. Lighting uses a stable threshold per window. Daylight mutes the effect, and a small building can show a different fraction than the slider indicates. Checks read the configured percentage.
+Reducing the entrance count clamps the selected door to the new maximum. Increasing it again leaves the current door selected. Lighting uses a stable threshold per window. Daylight mutes the effect, and a small building can show a different fraction than the slider indicates.
 
-**Случайный дом** replaces B within the allowed ranges, with a random series, storey height and lighting in steps of five percentage points. It preserves A and challenge progress.
-
-## Progression and verification order
-
-Only the listed fields matter. The order below also determines which hint appears first. Success advances one stage per press and retains all building settings. Hiding the challenge panel preserves the current stage and returns to B.
-
-| Stage | Requirements in order | Skill |
-| --- | --- | --- |
-| 1 | Exactly 5 floors, exactly 3 entrances, shop enabled | Combine geometry and a façade detail |
-| 2 | Exactly 9 floors, night on, rain on, lighting at least 65% | Set the mood and satisfy a threshold |
-| 3 | Exactly 12 floors, storey height 300 cm, wear off, exactly 4 entrances, door 4 open | Coordinate dependent controls |
-
-The last success announces **Все три задания выполнены!**, hides the brief, returns focus to **Задания** and resets the next stage to 1. Feedback appears in the status region for three seconds.
+**Случайный дом** replaces B within the allowed ranges, with a random series, storey height and lighting in steps of five percentage points. It preserves A.
 
 ## State and controls
 
-- **Сохранить A** copies B into one in-memory slot, replacing any previous A. **Сравнить A/B** is disabled until the first save. Viewing A locks editing, randomization, saving and checking. Toggle back to resume B without losing changes.
-- Drag with one finger or the left mouse button to orbit. Drag with two fingers or the right button to pan. Pinch, scroll or use the camera buttons to zoom. Double-click a detail to focus on it. The question mark shows gesture hints. With the canvas focused, arrows orbit, Shift + arrows pan, plus or minus zoom and Home restores framing. Camera reset preserves both builds and progress.
-- Use Tab to move between controls, arrows to adjust ranges and Space to toggle options. The full reset restores the initial house, camera and Дом tab, clears A and exits challenges. Reloading also discards session state. There is no backend or durable save.
+- **Сохранить A** copies B into one in-memory slot, replacing any previous A. **Сравнить A/B** is disabled until the first save. Viewing A locks editing, randomization and saving. Toggle back to resume B without losing changes.
+- Drag with one finger or the left mouse button to orbit. Drag with two fingers or the right button to pan. Pinch, scroll or use the camera buttons to zoom. Double-click a detail to focus on it. The question mark shows gesture hints. With the canvas focused, arrows orbit, Shift + arrows pan, plus or minus zoom and Home restores framing. Camera reset preserves both designs.
+- Use Tab to move between controls, arrows to adjust ranges and Space to toggle options. The full reset restores the standard seven-storey block in autumn in СПАЛЬНИК, resets the camera and Дом tab, clears A and keeps the editor open. Reloading also discards session state. There is no backend or durable save.
 
 ## Graphics and device behavior
 
 Choose **Двор → Графика** for automatic, economy, balanced or high quality. This session preference remains available when viewing A and survives randomization and building resets. Use economy mode on a phone if camera motion feels uneven. Check the same building in dry daylight and on a rainy night when profiling. Record the browser, viewport, rendering tier and frame rate together. A desktop WebKit test with iPhone dimensions checks layout and interaction. A physical phone is needed for battery and thermal measurements.
 
-Reflections, contact shading and room lighting are WebGL approximations. The design has no hardware ray tracing requirement. If WebGL is unavailable, the 2D fallback keeps the first three series, pan and zoom, height adjustments and all three briefs. The graphics selector and orbit controls apply only to the 3D version.
+Reflections, contact shading and room lighting are WebGL approximations. The design has no hardware ray tracing requirement. If WebGL is unavailable, the 2D fallback opens in Sleeper with the first three series, pan and zoom, and height adjustments. The graphics selector and orbit controls apply only to the 3D version.
 
-## Neighbourhood and courtyard
+## Streets and courtyards
 
-The 3D district has 194 neighbouring apartment blocks. Twelve flank the street and 182 form rows of slabs and perpendicular wings on either side. Neighbours use repeated facade textures, roof structures and separate lit window masks. The renderer omits blocks behind the camera or in the way of the selected building. A block can disappear or return when an orbit crosses that boundary. The 2D fallback retains the earlier streetscape.
+The residential district uses rows of apartment slabs and perpendicular wings on either side of the main street. Neighbours use repeated facade textures, roof structures and separate lit window masks. The camera adapts its distance to stay clear of buildings during an orbit. Nearby buildings remain in the district throughout the turn. Zooming out stops at 128% of the framing distance. As the camera approaches a wall, the lens widens to keep the building visible. The 2D fallback retains the earlier streetscape.
+
+A school and kindergarten flank the block and a shopping centre sits across the street. Follow the path behind the building to see the linear park and its benches. These places provide context and scale. The player edits only the chosen house.
+
+Two children pass a ball while three run around the sandpit. Pedestrians walk the surrounding paths. Parked cars stay in their bays as traffic passes in both directions. Economy mode reduces the walker count from 36 to 20.
 
 | Detail | Where to look | Rendering approach |
 | --- | --- | --- |
-| Ceramic mosaics | Orbit to either end wall for a tiled sunburst above the house number. | One generated tile pattern is shared by the two ends. |
+| Ceramic mosaics | Orbit to either end of the default slab for a tiled sunburst above the house number. | One generated tile pattern is shared by the two ends. |
 | Play area | Across the road are a climbing arch, two swings, a tyre-edged sandpit and benches. | Repeated steel tubes, boards and tyres share three geometry batches. |
 | Trolleybus lines | Four wires sag between poles over the street. Insulators connect them to the cross wires. | Economical mode uses six segments per span. Lines fade at a distance. |
-| Seasonal planting | Select **Двор → Время года** and switch between **Осень** and **Лето**. A/B stores each season. | Autumn adds a batch of leaf patches under the trees. Summer skips this pass. |
+| Seasonal planting | Select **Двор → Время года** to choose **Лето**, **Осень** or **Зима**. A/B stores each season. | Summer brings wind, autumn adds fallen leaves and winter enables **Снег**. Toggle snowfall independently after choosing winter. |
 | Pigeons | Watch the flock lift from the roof and circle the courtyard. | Two batches animate the bodies and wings of 17 birds, reduced to nine on economy. |
 
 ## QA acceptance scenarios
@@ -103,24 +113,26 @@ These are test cases. Record actual browser, viewport, device or emulation, scre
 | Open the exact route directly, then reload locally and after deployment | Scene and controls load without failed resources or uncaught errors. Existing /game and /game-v2 remain unchanged. |
 | Try 2 floors with 1 entrance, then 25 floors with 10 entrances and 400 cm storey height | Readouts match input. Restoring the camera frames each building. |
 | Save autumn, select summer, compare and switch back | Orange foliage and leaf patches return in A. Green trees remain in B. |
-| Orbit past both end walls, then look down across the street | Both mosaics, overhead wires and playground are visible. The main block stays in view as nearer buildings drop out. |
-| Switch through all ten series with the same finish and angle | Roof, balcony layout or footprint changes match the guide. |
+| Orbit past both end walls, then look down across the street | Both mosaics, overhead wires and playground are visible. The main block stays in view and the surrounding buildings remain in place. |
+| Switch through all fourteen building types with the same finish and angle | Roof, balcony layout or footprint changes match the guide. |
 | Compare the two height examples above from the front and at an angle | The storeys stretch continuously with no exposed sky between them. |
 | Follow a car from the side in successive frames | Wheel spokes turn as the car moves. The two lanes carry traffic in opposite directions. |
 | Change graphics quality while viewing A, then return to B and reset | The chosen quality survives. The active design follows the A/B and reset controls. |
 | Open without WebGL | The 2D view opens with three series, pan and zoom instructions, and no graphics selector. |
 | Open door 10, reduce entrances to 2, then increase to 4 | Door 2 stays selected. Selecting 0 closes it. |
 | Save A, randomize B, compare twice, overwrite A | A is read-only. B survives comparison. The next comparison shows the replacement snapshot. |
-| Check defaults, solve stage 1, hide and reopen challenges | First hint requests 5 floors. Reopening resumes stage 2. |
-| At stage 2 set 9 floors, night, rain and 64%, then 65% | First check stays on stage 2. Second advances to stage 3. |
-| Meet stage 3 except for a 305 cm storey, then change to 300 cm and check again | First check requests 300 cm. Second ends the run. Reopening shows stage 1 with the finished house. |
-| Reset twice while comparing during a challenge | Initial settings, camera and tab return. Comparison is unavailable. A single input still produces a single change. |
+| Start at the introduction, rotate a miniature, select a building and choose СПАЛЬНИК | The editor opens with the selected type and no task overlay. |
+| Open the location list and select each district in turn | The surrounding streets and skyline change while the edited building retains its settings. |
+| Reopen the catalogue and choose a different type | The new choice appears in the builder. |
+| Choose winter and enable precipitation, then return to summer | Snow appears in winter, and greenery moves in the wind in summer. |
+| Zoom fully in and out, then orbit around all four districts | The camera stops at a limited distance. Clearance stays positive, the building count remains constant and the skyline stays populated. |
+| Reset twice while comparing | Initial settings, camera and tab return. Comparison is unavailable. A single input still produces a single change. |
 | Use touch in WebKit at 375 × 667 and 390 × 844, rotate, interrupt a drag and resume | Controls stay reachable. Settings survive rotation. Pan and zoom respond without stuck movement. Record physical iPhone testing separately. |
-| Complete the run with mouse and then keyboard at desktop width | Visible focus, named controls and usable ranges throughout. Status messages announce outcomes. |
+| Use the editor with mouse and then keyboard at desktop width | Visible focus, named controls and usable ranges throughout. Status messages announce outcomes. |
 
 ## Repeat the automated checks
 
-With Python Playwright, Pillow and the Chromium and WebKit browsers installed, run the following against a running Next.js server. Replace the URL to test production. The last argument can optionally list profiles such as `desktop iphone13`.
+With Python Playwright, Pillow and the Chromium and WebKit browsers installed, run the following against a running Next.js server. Replace the URL to test production. Append `desktop iphone13` to select those profiles or `desktop iphone13 inspect` for the introduction, catalogue and district picker only.
 
 ```sh
 python tests/panelka-game.py http://localhost:3000/panelka-game /tmp/panelka-shots
@@ -135,6 +147,6 @@ export * from 'three';
 export { Reflector } from 'three/addons/objects/Reflector.js';
 ```
 
-Open `/panelka-game?profile` and inspect the canvas's `data-profile` JSON for the rolling frame rate, draw calls, triangle count, textures, active tier, building dimensions, camera position parameters and first vehicle's position and wheel angle. These diagnostics stay in the browser. Economy targets 30 FPS with a one-megapixel budget and contact shading. Balanced and high add shadow maps and, on supported devices in rain, a reduced-resolution reflected view of the road surroundings. The corresponding reflection targets are 384 and 768 pixels square. Auto chooses economy for touch-first or narrow displays and high otherwise. Interior mapping projects eight original furnished room designs onto virtual walls behind the glass.
+Open `/panelka-game?profile` and inspect the canvas's `data-profile` JSON for the rolling frame rate, draw calls, triangle count, textures, active tier, building dimensions, camera position parameters and first vehicle's position and wheel angle. Compare the requested distance (`distance`) with `cameraDistance` after collision avoidance. The `clearance` field measures the closest distance in metres from the camera to a building bounding box. The profile also reports district, neighbour count, pedestrians, children, parked cars, wind and snow. These diagnostics stay in the browser. Economy targets 30 FPS with a one-megapixel budget and contact shading. Balanced and high add shadow maps and, on supported devices in rain, a reduced-resolution reflected view of the road surroundings. The corresponding reflection targets are 384 and 768 pixels square. Auto chooses economy for touch-first or narrow displays and high otherwise. Interior mapping projects eight original furnished room designs onto virtual walls behind the glass.
 
-The browser test checks the three missions, height comparison, quality preference, wheel angle against travel distance, touch pointer sequences, mobile rotation and 2D fallback. Pass `PANELKA_BROWSER=chrome` to select an installed Chrome browser for desktop GPU testing.
+The browser test checks page metadata, onboarding, building selection, all four neighbourhoods, camera limits, seasonal comparison, storey height, graphics preferences, wheel angle against travel distance, touch pointer sequences, mobile rotation and 2D fallback. The emulated phone profile uses WebKit taps and synthetic drag and pinch sequences. Pass `PANELKA_BROWSER=chrome` to select an installed Chrome browser for desktop GPU testing.
