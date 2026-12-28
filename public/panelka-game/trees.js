@@ -1,4 +1,5 @@
 import * as T from './three.js';
+import { weather } from './climate.js';
 
 // Four cutouts share one decoded image across district changes. The first
 // two bases sit a few pixels off centre, so align every trunk before mirroring.
@@ -11,11 +12,15 @@ function randomSource(seed) {
   return () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
 }
 
-function planting(s,width,depth,obstacles) {
+function planting(s,width,depth,obstacles,onRoad) {
   const rand=randomSource(992), trees=[];
   const keepClear=(x,z)=>obstacles.some(b=>Math.abs(x-b.x)<b.w/2+1.5 && Math.abs(z-b.z)<b.d/2+1.5);
   function plant(x,z,height,near=true){
-    if(keepClear(x,z))return;
+    // Leave the plaza and the view from the playground to each entrance clear.
+    if(x> -37 && x< -11 && z>depth/2+17 && z<depth/2+43)return;
+    if(keepClear(x,z) || onRoad?.(x,z))return;
+    if(s.district===1 && Math.abs(x-width/2-12)<12 && z>depth/2-7 && z<depth/2+6)return;
+    if(x>-36 && x<(s.district===3?104:55) && z>depth/2+33 && z<depth/2+54)return;
     if(near){
       const edge=width/2+21;
       if(Math.abs(Math.abs(x)-edge)<3 && (z<9 || z>32))return;
@@ -92,9 +97,11 @@ function canopyMaterial(s,wind) {
         float rim=max(.08,.35-1.10*side*side);
         float bulge=mix(curve,min(rim,-lift)*lean,tilt);
         vec3 transformed=right*side+vec3(0.,rise,0.)+front*bulge;
-        transformed.x+=gust*uv.y*uv.y*${s.season===0?'0.038':'0.'};
+        transformed.x+=gust*uv.y*uv.y*${s.season===0?'0.038':s.season===3?'0.025':'0.'};
       `);
-    shader.fragmentShader='varying float alternate;\n'+shader.fragmentShader
+    shader.uniforms.snowDepth=weather.snowDepth;
+    shader.uniforms.wetness=weather.wetness;
+    shader.fragmentShader='uniform float snowDepth,wetness; varying float alternate;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         #include <map_fragment>
         vec3 rgb=diffuseColor.rgb;
@@ -102,7 +109,16 @@ function canopyMaterial(s,wind) {
         // Recolour leaves on the second species without tinting pale bark.
         float chroma=smoothstep(.02,.10,max(rgb.g,rgb.r)-rgb.b);
         ${s.season===0?`if(alternate>.25)diffuseColor.rgb=mix(rgb,luma*vec3(.63,.91,.26),chroma);`:
-          s.season===1?`if(alternate<.25)diffuseColor.rgb=mix(rgb,luma*vec3(2.0,1.15,.23),chroma);`:''}
+          s.season===1?`if(alternate<.25)diffuseColor.rgb=mix(rgb,luma*vec3(2.0,1.15,.23),chroma);`:
+          s.season===3?`
+            vec3 spring=mix(vec3(.79,1.31,.31),vec3(1.33,1.06,.43),step(.25,alternate));
+            diffuseColor.rgb=mix(rgb,luma*spring,chroma);
+            diffuseColor.a*=.72+.28*smoothstep(.04,.26,luma);
+          `:`
+            float frost=smoothstep(.105,.5,luma)*snowDepth;
+            diffuseColor.rgb=mix(rgb,vec3(.87,.91,.94),frost*.65);
+          `}
+        diffuseColor.rgb*=1.-wetness*.21;
       `);
   };
   return mat;
@@ -110,27 +126,29 @@ function canopyMaterial(s,wind) {
 
 // The root contact is independent of sun direction. Project the crown alpha
 // along the sun vector, with a higher mip level for the distant penumbra.
-function shadeMaterial(s){
+function shadeMaterial(){
   return new T.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:{foliage:{value:foliage},strength:{value:s.night?.055:s.rain?.12:.29}},
+    transparent:true,depthWrite:false,uniforms:{foliage:{value:foliage},...weather},
     vertexShader:`
       attribute vec4 crown;
+      uniform vec3 sunDirection;
       varying vec2 ground;
       varying vec2 treeUV;
       varying vec2 cell;
       void main(){
         ground=vec2(uv.x-.5,uv.y*1.93-.38);
-        vec2 axis=normalize(vec2(112.,-93.));
+        vec2 axis=normalize(-sunDirection.xz);
+        ground.y*=clamp(.65/sunDirection.y,.78,1.67);
         vec2 offset=axis*ground.y+vec2(-axis.y,axis.x)*ground.x*1.13;
         vec3 p=instanceMatrix[3].xyz+vec3(offset.x,.0,offset.y)*instanceMatrix[1].y;
         p.y=-.018;
-        treeUV=vec2(ground.x*1.13/crown.z+crown.w,ground.y*.655);
+        treeUV=vec2(ground.x*1.13/crown.z+crown.w,ground.y*.655/clamp(.65/sunDirection.y,.78,1.67));
         cell=crown.xy;
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       uniform sampler2D foliage;
-      uniform float strength;
+      uniform float cloudCover,nightFactor;
       varying vec2 ground;
       varying vec2 treeUV;
       varying vec2 cell;
@@ -139,6 +157,7 @@ function shadeMaterial(s){
         float contact=.53*exp(-680.*d)+.27*exp(-19.*d);
         vec2 sampleUv=cell+clamp(treeUV,.01,.99)*.489+.0055;
         float fade=smoothstep(0.,.08,min(min(treeUV.x,treeUV.y),min(1.-treeUV.x,1.-treeUV.y)));
+        float strength=mix(.29,.055,nightFactor)*(1.-.62*cloudCover);
         float sun=texture2D(foliage,sampleUv,2.4).a*strength*fade;
         gl_FragColor=vec4(.04,.05,.075,contact+sun);
       }`
@@ -164,7 +183,7 @@ function autumnLeaves(){
 }
 
 export function plantTrees(group,s,width,depth,wind) {
-  const {trees,localCount}=planting(s,width,depth,group.userData.obstacles||[]);
+  const {trees,localCount}=planting(s,width,depth,group.userData.obstacles||[],group.userData.onRoad);
   const rand=randomSource(873);
   const crown=new T.InstancedBufferAttribute(new Float32Array(trees.length*4),4);
   const nearGeometry=new T.PlaneGeometry(1,1,s.quality===1?4:6,7);
@@ -175,7 +194,7 @@ export function plantTrees(group,s,width,depth,wind) {
   const mat=canopyMaterial(s,wind);
   const near=new T.InstancedMesh(nearGeometry,mat,localCount);
   const far=new T.InstancedMesh(farGeometry,mat,trees.length-localCount);
-  const shadows=new T.InstancedMesh(shadowGeometry,shadeMaterial(s),localCount);
+  const shadows=new T.InstancedMesh(shadowGeometry,shadeMaterial(),localCount);
   const bark=new T.MeshLambertMaterial();
   bark.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 wood;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -197,12 +216,13 @@ export function plantTrees(group,s,width,depth,wind) {
     `);
   };
   const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8,5,true),bark,localCount);
-  const leaves=s.season===1 && new T.InstancedMesh(new T.PlaneGeometry(1,1),autumnLeaves(),localCount);
+  const leaves=(s.season===1 || s.season===3) && new T.InstancedMesh(new T.PlaneGeometry(1,1),autumnLeaves(),localCount);
+  if(s.season===3)leaves.material.color.set(0x9b816c);
   const m=new T.Matrix4(),tint=new T.Color();
   trees.forEach(({x,z,height:h,near:local},i)=>{
     const choice=rand();
     const evergreen=s.season===2 && choice<.34;
-    const second=s.season===2?evergreen:s.season===0?choice<.38:choice<.64;
+    const second=s.season===2?evergreen:s.season===0?choice<.38:s.season===3?choice<.23:choice<.64;
     const cx=s.season===2?.5:second?.48:.462;
     const aspect=(.66+.31*rand())*(evergreen?.74:1);
     crown.setXYZW(i,second?.5:0,s.season===2?0:.5,rand()<.5?aspect:-aspect,cx);
@@ -262,7 +282,7 @@ function meadow(group,s,width,depth,random,wind){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.computeVertexNormals();
   const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-  if(s.season===0)material.onBeforeCompile=shader=>{
+  if(s.season===0 || s.season===3)material.onBeforeCompile=shader=>{
     shader.uniforms.wind=wind;
     shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>

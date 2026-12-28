@@ -1,9 +1,11 @@
 import * as THREE from './three.js';
-import { axle, track, tyreRadius as radius, coachwork, lights, wheel, finishMaterial } from './vehicles.js';
+import { lanes, fixtures, service, bump } from './service.js';
+export { unlockSirens } from './service.js';
+import { fadeAtEnds, axle, track, tyreRadius as radius, coachwork, lights, wheel, finishMaterial } from './vehicles.js';
 
 // Keep the road surface in world metres. Its two worn wheel tracks per lane
 // stay aligned with the cars, independent of the building's footprint.
-const length = 360;
+const length = 540;
 
 const roads=new Map();
 function asphalt(wet,winter) {
@@ -11,7 +13,7 @@ function asphalt(wet,winter) {
   if(!roads.has(key))roads.set(key,makeSurface(wet,winter));
   const map=new THREE.CanvasTexture(roads.get(key));
   map.wrapS=map.wrapT=THREE.RepeatWrapping;
-  map.repeat.x=24;
+  map.repeat.x=36;
   map.colorSpace=THREE.SRGBColorSpace;
   map.anisotropy=4;
   return map;
@@ -111,7 +113,7 @@ export function street(s, width, depth) {
   const luminous = new THREE.MeshBasicMaterial({vertexColors:true});
   const paint = finishMaterial(s.night,24,Math.min(width*.37,10));
   function repeat(geometry,material,count,moving=false) {
-    const mesh = new THREE.InstancedMesh(geometry,material,count);
+    const mesh = new THREE.InstancedMesh(geometry,moving?fadeAtEnds(material,length/2):material,count);
     if (moving) {
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.frustumCulled = false;
@@ -119,7 +121,7 @@ export function street(s, width, depth) {
     group.add(mesh);
     return mesh;
   }
-  const verge = batch(), light = batch();
+  const verge = batch(), poles=batch(),light = batch();
   const bulb = s.night ? 0xffe6ab : 0xdcdccb;
   // 24 metre prefabricated sections. Slight tone changes break up the curb.
   for (const sign of [-1,1]) {
@@ -134,12 +136,12 @@ export function street(s, width, depth) {
   }
   for (let k=0;k<4;k++) verge.box(0xd0cec0,6*k-10,.022,0,2.25,.006,.12);
   for (let k=0;k<5;k++) verge.box(0x292c2c,-8+k*.135,.024,-3.65,.093,.01,.208);
-  verge.box(0x484944,0,.53,-4.21,.31,.8,.31);
-  verge.box(0x676758,0,3.8,-4.21,.128,6.6,.128);
-  verge.box(0x606465,0,7.37,-4.21,.103,.75,.112,1.45);
-  verge.box(0x454947,0,7.73,-2.61,.39,.148,.91);
+  poles.box(0x484944,0,.53,-4.21,.31,.8,.31);
+  poles.box(0x676758,0,3.8,-4.21,.128,6.6,.128);
+  poles.box(0x606465,0,7.37,-4.21,.103,.75,.112,1.45);
+  poles.box(0x454947,0,7.73,-2.61,.39,.148,.91);
   light.box(bulb,0,7.63,-2.61,.33,.083,.77);
-  const blocks = length/24;
+  const blocks = 18;
   // One projected canvas texture adds grit to concrete, lane paint and
   // curb faces without introducing a second overlay mesh.
   const pavement=verge.finish(),pos=pavement.attributes.position;
@@ -158,6 +160,9 @@ export function street(s, width, depth) {
   const paving = repeat(pavement,pavingMaterial,blocks);
   paving.receiveShadow = true;
   const lamps = repeat(light.finish(),luminous,blocks);
+  const lampPosts=repeat(poles.finish(),lambert,blocks);
+  lampPosts.castShadow=s.quality>1;
+  const lampX=k=>Math.max(-209.6,(k-9)*24+Math.min(width*.37,10));
   paving.castShadow=s.quality>1;
   const matrix = new THREE.Matrix4();
   const glow = document.createElement('canvas');
@@ -177,13 +182,16 @@ export function street(s, width, depth) {
       blending:color ? THREE.AdditiveBlending : THREE.NormalBlending
     }),count,moving);
   }
-  const sodium = s.night && pool(0xffb76b,.51,blocks);
-  const pavementLight=s.night && pool(0xffbc75,.27,blocks);
+  const sodium = pool(0xffb76b,.51,blocks);
+  const pavementLight=pool(0xffbc75,.27,blocks);
   for (let k=0; k<blocks; k++) {
-    const x = (k-7)*24 + Math.min(width*.37,10);
+    // Finish curbs at the intersection approaches (±142.5 m). Asphalt
+    // continues to ±270 m, overlapping both entrances to the road network.
+    const span=285/blocks,x=lampX(k);
+    paving.setMatrixAt(k,matrix.makeScale(span/24,1,1).setPosition((k+.5)*span-142.5,0,center));
     matrix.makeTranslation(x,0,center);
-    paving.setMatrixAt(k,matrix);
     lamps.setMatrixAt(k,matrix);
+    lampPosts.setMatrixAt(k,matrix);
     if(pavementLight)pavementLight.setMatrixAt(k,matrix.makeScale(14,1,6).setPosition(x,.154,center-5.22));
     if(sodium) sodium.setMatrixAt(k,matrix.makeScale(14,1,11).setPosition(x,.033,center-2.45));
   }
@@ -194,26 +202,31 @@ export function street(s, width, depth) {
     for(let k=0;k<blocks;k++){
       const halo=new THREE.Sprite(glowMaterial);
       halo.scale.set(2.7,2.7,1);
-      halo.position.set((k-7)*24+Math.min(width*.37,10),7.58,center-2.61);
+      halo.position.set(lampX(k),7.58,center-2.61);
       group.add(halo);
     }
   }
 
-  const perLane = 8, count = 2*perLane;
+  const perLane = 12, count = 2*perLane;
+  const simulation=lanes(s,width);
+  const furniture=fixtures(group,s,center,simulation.court);
+  const services=simulation.cars.filter(c=>c.kind).map(c=>service(group,s,center,c,mask));
+  group.userData.traffic=simulation.cars;
+  const brakeLights=repeat(new THREE.BoxGeometry(.046,.115,.296),new THREE.MeshBasicMaterial({color:0xff200b}),count*2,true);
   const palette=[0x813426,0xacb5b7,0x283e51,0xdedacb,0x405249,0x292a30,0x76665a,0x8e999f,0x40303a,0x725336];
   const bodies = [0,1,2,3].map(model=>repeat(coachwork(model),paint,count/4,true));
   for(let i=0;i<count;i++){
     bodies[i%4].setColorAt(i>>2,new THREE.Color(palette[(i*3+Math.floor(i/6))%palette.length]));
   }
   const signals = repeat(lights(s.night||s.rain),luminous,count,true);
-  const wheels = repeat(wheel(),lambert,count*4,true);
+  const wheels = repeat(wheel(s.quality===1),lambert,count*4,true);
   const shadows = pool(0,.84,count,true);
-  const beams = s.night && pool(0xffdfb8,.43,count*2,true);
-  const glints=s.night && repeat(new THREE.PlaneGeometry(1,1).rotateY(Math.PI/2),
+  const beams = pool(0xffdfb8,.43,count*2,true);
+  const glints=repeat(new THREE.PlaneGeometry(1,1).rotateY(Math.PI/2),
     new THREE.MeshBasicMaterial({map:mask,color:0xffe6c6,transparent:true,opacity:.64,
       blending:THREE.AdditiveBlending,depthWrite:false}),count*2,true);
-  const tails = s.night && s.rain && pool(0xf72318,.35,count,true);
-  const offsets = [-8,35,72,129,161,-149,-87,-51];
+  const tails = pool(0xf72318,.35,count,true);
+
   const traffic = Array.from({length:count}, (_,i) => {
     const car = new THREE.Group();
     const right = i < perLane;
@@ -232,7 +245,7 @@ export function street(s, width, depth) {
   // Parallel bays along the play street and a second row behind the house.
   const bays=[];
   for(const side of [-1,1]){
-    for(let i=0;i<5;i++)bays.push([side*(side>0?22:10)+side*i*5.95,center+8.1]);
+    for(let i=0;i<5;i++)bays.push([side*(side>0?22:10)+side*i*5.95+(s.district===3&&side>0&&i>0?12:0),center+8.1]);
     for(let i=0;i<4;i++)bays.push([side*(4.4+i*6.2),-depth/2-3.85]);
   }
   group.userData.parked=bays.length;
@@ -265,13 +278,31 @@ export function street(s, width, depth) {
       tyres.setMatrixAt(4*i+j,matrix.multiplyMatrices(pose,local));
     }
   });
-  group.userData.tick = seconds => {
+  group.userData.tick = (seconds,nightFactor=Number(s.night),wetness=Number(wet)) => {
+    simulation.tick(seconds);
+    furniture(seconds);
+    sodium.material.opacity=.51*nightFactor;
+    pavementLight.material.opacity=.27*nightFactor;
+    beams.material.opacity=.43*nightFactor;
+    glints.material.opacity=.64*nightFactor;
+    tails.material.opacity=.35*nightFactor*wetness;
+    for(const obj of [sodium,pavementLight,beams,glints,tails])obj.visible=obj.material.opacity>.01;
+    asphaltMaterial.specular.setScalar(.006+.075*wetness);
+    for(const c of simulation.cars){
+      c.lift=s.district===0?(bump(c.x+axle)+bump(c.x-axle))*.5:0;
+      if(c.kind==='delivery'){
+        const d=Math.abs(c.z);
+        c.lift=.13*THREE.MathUtils.smoothstep(d,3.4,4.7)*(1-THREE.MathUtils.smoothstep(d,5.4,7.2));
+      }
+    }
+    for(const update of services)update(seconds,nightFactor,wetness);
+    let braking=0;
     for(let i=0;i<count;i++) {
-      const car = traffic[i], sign = i<perLane ? 1 : -1;
-      const distance = seconds * car.userData.speed;
-      // Preserve following distance by giving each lane one cruising speed.
-      const start = offsets[i%perLane] + (sign===1 ? 0 : -20);
-      car.position.x = sign*(THREE.MathUtils.euclideanModulo(start+distance+length/2,length)-length/2);
+      const car = traffic[i], c=simulation.cars[i], {sign,distance}=c;
+      car.position.set(c.x,c.lift,center+c.z);
+      car.rotation.y=c.angle;
+      car.scale.setScalar(c.kind?0:1);
+      car.userData.speed=c.speed;
       car.updateMatrix();
       bodies[i%4].setMatrixAt(i>>2,car.matrix);
       signals.setMatrixAt(i,car.matrix);
@@ -285,15 +316,22 @@ export function street(s, width, depth) {
         wheels.setMatrixAt(i*4+j,matrix.multiplyMatrices(car.matrix,local));
       }
       const {x,z} = car.position;
-      shadows.setMatrixAt(i,matrix.makeScale(6.7,1,3.06).setPosition(x,.04,z));
+      if(c.brake&&!c.kind){
+        for(const side of [-1,1]){
+          local.makeTranslation(-2.282,.671,side*.553);
+          brakeLights.setMatrixAt(braking++,matrix.multiplyMatrices(car.matrix,local));
+        }
+      }
+      shadows.setMatrixAt(i,matrix.makeScale(c.kind?0:6.7,1,3.06).setPosition(x,.04,z));
       if(beams) for(let j=0;j<2;j++) {
         local.makeScale(.72,.37,1).setPosition(2.297,.654,j*1.12-.56);
         glints.setMatrixAt(i*2+j,matrix.multiplyMatrices(car.matrix,local));
-        beams.setMatrixAt(i*2+j,matrix.makeScale(6.9,1,1.85).setPosition(x+sign*4.31,.03,z+j*1.16-.58));
+        beams.setMatrixAt(i*2+j,matrix.makeScale(c.kind?0:6.9,1,1.85).setPosition(x+sign*4.31,.03,z+j*1.16-.58));
       }
-      if(tails) tails.setMatrixAt(i,matrix.makeScale(3,1,2).setPosition(x-sign*2.35,.03,z));
+      if(tails) tails.setMatrixAt(i,matrix.makeScale(c.kind?0:3,1,2).setPosition(x-sign*2.35,.03,z));
     }
-    for(const mesh of [...bodies,signals,wheels,shadows,beams,glints,tails]) {
+    brakeLights.count=braking;
+    for(const mesh of [...bodies,signals,wheels,shadows,beams,glints,tails,brakeLights]) {
       if(mesh) mesh.instanceMatrix.needsUpdate = true;
     }
   };

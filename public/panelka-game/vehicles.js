@@ -5,7 +5,7 @@ import * as T from './three.js';
 // metres. Wheel centres, sculpted arches and the rolling model share one rig.
 export const tyreRadius=.32, axle=1.34, track=.783;
 
-function shell(){
+export function shell(){
   const p=[],rgb=[],idx=[],surface=[],color=new T.Color();
   // Surface 0 is trim, 1 is lacquer and 2 is glass. All three are batched.
   function quad(c,a,b,d,e,kind=0,light=1){
@@ -279,10 +279,31 @@ export function finishMaterial(night,spacing=24,offset=10){
   return m;
 }
 
-export function ringTraffic(group,night,economy){
+// Screen-door fade keeps opaque meshes in the depth buffer. Bounding the fade
+// to the last section of road avoids low-precision transparency sorting.
+export function fadeAtEnds(material,half){
+  if(material.userData.fadeAtEnds)return material;
+  material.userData.fadeAtEnds=true;
+  const before=material.onBeforeCompile, key=material.customProgramCacheKey();
+  material.onBeforeCompile=function(shader,renderer){
+    before.call(this,shader,renderer);
+    shader.vertexShader='varying float endpoint;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      #include <project_vertex>
+      endpoint=1.-smoothstep(${(half-21).toFixed(2)},${(half-5).toFixed(2)},abs((modelMatrix*instanceMatrix)[3].x));
+    `);
+    shader.fragmentShader='varying float endpoint;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      if(endpoint<1. && endpoint<=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
+    `);
+  };
+  material.customProgramCacheKey=()=>key+'-end-'+half;
+  return material;
+}
+
+export function ringTraffic(group,night,economy,halfSpan=270){
   const count=economy?18:30;
   function repeat(geometry,material,n){
-    const mesh=new T.InstancedMesh(geometry,material,n);
+    const mesh=new T.InstancedMesh(geometry,fadeAtEnds(material,halfSpan),n);
     mesh.frustumCulled=false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     group.add(mesh);
@@ -317,11 +338,11 @@ export function ringTraffic(group,night,economy){
   const pose=new T.Matrix4(),local=new T.Matrix4(),m=new T.Matrix4();
   const mirror=new T.Matrix4().makeRotationY(Math.PI);
   const deck=6.74;
-  return time=>{
+  return (time,nightFactor=Number(night))=>{
     for(let i=0;i<count;i++){
       const {mesh,index,direction,lane}=traffic[i];
       const distance=time*(lane>3?11.2:14.3);
-      const x=direction*((Math.floor(i/2)*432/count+distance)%216-108);
+      const x=direction*((Math.floor(i/2)*4*halfSpan/count+distance)%(2*halfSpan)-halfSpan);
       const z=-53+direction*lane;
       pose.makeRotationY(direction===1?0:Math.PI).setPosition(x,deck,z);
       mesh.setMatrixAt(index,pose);signals.setMatrixAt(i,pose);
@@ -334,7 +355,7 @@ export function ringTraffic(group,night,economy){
         tyres.setMatrixAt(4*i+j,m.multiplyMatrices(pose,local));
       }
     }
-    if(lamps)lamps.instanceMatrix.needsUpdate=true;
+    if(lamps){lamps.visible=nightFactor>.03;lamps.instanceMatrix.needsUpdate=true;}
     for(const mesh of [...bodies,signals,shadows,tyres])mesh.instanceMatrix.needsUpdate=true;
   };
 }

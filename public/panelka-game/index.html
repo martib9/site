@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#191c20">
   <base href="/panelka-game/">
   <title>Панелька — 3D-конструктор домов Москвы</title>
-  <meta name="description" content="Постройте свой московский дом в 3D. Выберите панельку, сталинку или современную башню, настройте фасад, двор, погоду и свет в окнах.">
+  <meta name="description" content="Постройте свой московский дом в 3D. Выберите панельку, сталинку или современную башню, настройте фасад, двор, время суток, погоду и свет в окнах.">
   <meta property="og:title" content="Панелька — 3D-конструктор домов Москвы">
   <meta property="og:description" content="От доходного дома до стеклянной башни. Соберите свой дом и посмотрите, как он меняется в разное время года.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -17,6 +17,10 @@
 <body data-step="intro">
   <canvas id="city" tabindex="0" aria-label="Двор с панельным домом" aria-describedby="cameraHints"></canvas>
   <div id="viewport" aria-hidden="true"></div>
+  <aside class="credits" aria-label="Источники карты">
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    <a href="./map-data.html" target="_blank" rel="noopener">Данные</a>
+  </aside>
   <div id="intro">
     <h1><img src="favicon.svg" alt="">Панелька</h1>
     <p>Выберите дом и район. Настройте фасад, двор и погоду.</p>
@@ -78,6 +82,7 @@
         <button data-tab="house" aria-pressed="true" aria-controls="house">Дом</button>
         <button data-tab="facade" aria-pressed="false" aria-controls="facade">Фасад</button>
         <button data-tab="yard" aria-pressed="false" aria-controls="yard">Двор</button>
+        <button data-tab="effects" aria-pressed="false" aria-controls="effects" aria-label="Звук и вспышки" title="Звук и вспышки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><g fill="#292a2e"><circle cx="9" cy="5" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="9" cy="19" r="2.5"/></g></svg></button>
       </div>
       <button id="reset" title="Сбросить настройки" aria-label="Сбросить настройки"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3.3 10a9 9 0 1 1 2.4 8.4"/></svg></button>
     </div>
@@ -121,6 +126,7 @@
       </div>
     </section>
     <section id="yard" aria-label="Двор" hidden>
+      <div class="yard-options">
       <label class="line" for="quality">Графика
         <select id="quality">
           <option value="0">Авто</option>
@@ -131,18 +137,36 @@
       </label>
       <label class="line" for="season">Время года
         <select id="season">
+          <option value="3">Весна</option>
           <option value="0">Лето</option>
           <option value="1" selected>Осень</option>
           <option value="2">Зима</option>
         </select>
       </label>
+      </div>
+      <div class="slider clock">
+        <label for="minutes">Время</label>
+        <button id="running" aria-pressed="false" title="Запустить часы" aria-label="Запустить часы">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16l13-8Z"/><path d="M8 5v14m8-14v14"/></svg>
+        </button>
+        <output for="minutes" aria-live="off">15:00</output>
+        <input type="range" id="minutes" min="0" max="1439" value="900">
+      </div>
       <div class="toggles">
         <label>Ночь<input type="checkbox" id="night"></label>
         <label><span id="weatherLabel">Дождь</span><input type="checkbox" id="rain"></label>
+        <button id="autoWeather" aria-pressed="false" aria-label="Автосмена погоды и сезонов" title="Автосмена погоды и сезонов">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 3m0-6v6h-6m6 4a8 8 0 0 1-14 3l-2-3m0 6v-6h6"/></svg>Авто
+        </button>
       </div>
       <div class="slider"><label for="lights">Свет в окнах</label><output for="lights">55%</output>
         <input type="range" id="lights" min="0" max="100" value="55">
       </div>
+    </section>
+    <section id="effects" aria-label="Звук и вспышки" hidden>
+      <label class="line" for="sirens">Звук сирен<input type="checkbox" id="sirens"></label>
+      <label class="line" for="reducedFlash">Меньше вспышек<input type="checkbox" id="reducedFlash"></label>
+      <p>Настройки спецтранспорта действуют для обоих вариантов дома.</p>
     </section>
     <footer>
       <button id="random" title="Случайный дом"><svg viewBox="0 0 24 24"><path d="M3 6h2q3 0 5 3l4 6q2 3 5 3h2l-3 3m3-3-3-3M3 18h2q2 0 4-2.5M15 8q2-2 4-2h2l-3-3m3 3-3 3"/></svg><span>Случайный дом</span></button>

@@ -336,6 +336,8 @@ def check(page, name, width, height):
         # Visit all four scenes at a fixed camera and house configuration.
         before = region()
         click('#save')
+        expected = [{'ambulance'}, {'police', 'delivery'}, {'response'}, {'bus', 'plough'}]
+        maps = set()
         for index in (1, 2, 3, 0):
             click('#location')
             step('districts')
@@ -343,7 +345,17 @@ def check(page, name, width, height):
             step('builder')
             wait_profile('district', index)
             wait_profile('season', [0, 1, 0, 2][index])
-            assert profile()['detailed'] >= 8
+            sample = profile()
+            assert sample['detailed'] >= 8
+            assert sample['streets'] > 0 and sample['footprints'] > 0
+            maps.add((sample['streets'], sample['footprints']))
+            vehicles = sample['traffic']
+            assert {item['kind'] for item in vehicles} == expected[index], vehicles
+            for item in vehicles:
+                assert all(math.isfinite(item[k]) for k in ('x', 'z', 'speed')), item
+                assert abs(item['x']) <= 270 and item['speed'] >= -1e-6, item
+            print('district', index, sample['streets'], 'streets', sample['footprints'],
+                  'footprints', sorted(expected[index]))
             if index == 2:
                 assert state()['night']
                 assert not mobile or not profile()['reflection']
@@ -359,6 +371,7 @@ def check(page, name, width, height):
                 click('#compare')
                 wait_profile('district', 1)
             before = region()
+        assert len(maps) == 4, maps
         click('#reset')
         wait_profile('season', 1)
 
@@ -386,6 +399,70 @@ def check(page, name, width, height):
         assert state()['season'] == '2' and state()['rain']
         click('#reset')
         wait_profile('season', int(initial))
+
+    def time_and_effects():
+        # Under reduced-motion emulation, flashing must start reduced on
+        # both browser engines. Sound only starts after a trusted gesture.
+        tab('effects')
+        layout()
+        assert not state()['sirens'] and state()['reducedFlash']
+        assert not profile()['sirens'] and profile()['reducedFlash']
+        click('#save')
+        click('#reducedFlash')
+        wait_profile('reducedFlash', False)
+        click('#sirens')
+        wait_profile('sirens', True)
+        click('#compare')
+        assert state()['sirens'] and not state()['reducedFlash']
+        assert page.locator('#sirens').is_enabled()
+        click('#sirens')
+        wait_profile('sirens', False)
+        click('#reducedFlash')
+        wait_profile('reducedFlash', True)
+        click('#compare')
+        assert not state()['sirens'] and state()['reducedFlash']
+        shot('effects')
+        tab('yard')
+        assert page.locator('#season option').count() == 4
+        page.select_option('#season', '3')
+        wait_profile('season', 3)
+        assert page.inner_text('#weatherLabel') == 'Дождь'
+        assert not profile()['snow']
+        page.fill('#minutes', '720')
+        wait_profile('minutes', 720)
+        assert not state()['night'] and profile()['nightFactor'] < .05
+        assert page.inner_text('output[for=minutes]') == '12:00'
+        shot('spring')
+        daytime = region()
+        page.fill('#minutes', '1437')
+        wait_profile('minutes', 1437)
+        assert state()['night'] and profile()['nightFactor'] > .95
+        assert page.inner_text('output[for=minutes]') == '23:57'
+        changed(daytime)
+        # Start shortly before midnight to exercise both the calendar and
+        # the automatic rain event without waiting for a full virtual day.
+        click('#autoWeather')
+        wait_profile('running', True)
+        assert page.get_attribute('#autoWeather', 'aria-pressed') == 'true'
+        wait_profile('season', 0)
+        assert profile()['minutes'] < 120 and state()['rain']
+        click('#running')
+        wait_profile('running', False)
+        paused = profile()['minutes']
+        page.wait_for_timeout(480)
+        assert profile()['minutes'] == paused
+        page.wait_for_function("""()=>JSON.parse(document.querySelector('#city').dataset.profile).wetness>.1""")
+        shot('auto-rain')
+        click('#running')
+        wait_profile('running', True)
+        page.fill('#minutes', '900')
+        wait_profile('running', False)
+        wait_profile('minutes', 900)
+        assert page.get_attribute('#autoWeather', 'aria-pressed') == 'false'
+        assert not state()['night']
+        print('Spring, midnight rollover, auto rain, play/pause and viewer preferences passed')
+        click('#reset')
+        wait_profile('season', 1)
 
     def dimensions():
         crops = []
@@ -481,6 +558,7 @@ def check(page, name, width, height):
         orbit('close', '+')
         districts()
         seasons()
+        time_and_effects()
         if not mobile:
             dimensions()
         tab('yard')
@@ -505,7 +583,13 @@ def check(page, name, width, height):
         click('#plus')
         shot('fallback')
         tab('yard')
-        assert not page.locator('#quality').is_visible()
+        for selector in ('#quality', '#season', '#minutes', '#running', '#autoWeather', '[data-tab=effects]'):
+            assert not page.locator(selector).is_visible(), selector
+        before = region()
+        click('#night')
+        click('#rain')
+        changed(before)
+        assert state()['night'] and state()['rain']
 
     try:
         enter()

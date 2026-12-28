@@ -1,3 +1,4 @@
+import { weather } from './climate.js';
 import { reflections, probeGLSL } from './lighting.js';
 import { details, stonework } from './surfaces.js';
 import * as THREE from './three.js';
@@ -204,7 +205,7 @@ function furnishings() {
   });
 }
 
-export function roomMaterial(night, rain, snow, tower) {
+export function roomMaterial(night, rain, snow, tower, district=0, preview=false) {
   return new THREE.ShaderMaterial({
     fog:true,
     uniforms: {
@@ -214,8 +215,10 @@ export function roomMaterial(night, rain, snow, tower) {
       streets: { value: surroundings(night,snow) },
       furniture: { value: furnishings() },
       tower: { value: Number(tower) },
-      night: { value: Number(night) },
-      wet: { value: Number(rain) }
+      night: preview ? {value:0} : weather.nightFactor,
+      hour: preview ? {value:15} : weather.hour,
+      district: {value:district},
+      wet: preview ? {value:0} : weather.wetness
     },
     vertexShader: `
       #include <fog_pars_vertex>
@@ -239,7 +242,7 @@ export function roomMaterial(night, rain, snow, tower) {
       #include <fog_pars_fragment>
       ${probeGLSL}
       uniform sampler2D rooms, streets, furniture;
-      uniform float night, wet, tower;
+      uniform float night, wet, tower, hour, district;
       varying vec3 eye, style, centre, bounce;
       varying vec2 coord;
       void main() {
@@ -274,20 +277,32 @@ export function roomMaterial(night, rain, snow, tower) {
         vec3 tint = mix(vec3(1.,.72,.47), vec3(.82,1.,1.16), step(.86, style.b));
         tint=mix(tint,vec3(.6,.81,1.3),step(style.b,.072));
         vec3 dim = mix(vec3(.085,.12,.17), vec3(.013,.023,.052), night);
-        color *= mix(dim, tint * (.27 + night * 1.33 + style.g * .32), style.r);
+        // Individual flats follow staggered supper and bedtime schedules.
+        float supper=smoothstep(16.+style.g*2.,17.+style.g*2.,hour);
+        float awake=1.-smoothstep(21.+style.b*2.,22.+style.b*2.,hour);
+        float occupation=hour<5.?smoothstep(.59,.87,style.b):mix(awake,1.,.35);
+        if(hour<5.)occupation=max(occupation,(1.-smoothstep(.2,1.3,hour))*style.b*.5);
+        float lit=style.r*mix(.72,1.,supper)*occupation;
+        color *= mix(dim, tint * (.32 + night * 1.33 + style.g * .32 + .39*supper), lit);
         vec3 v = normalize(eye);
         vec2 reflected = centre.xy - eye.xy * 41. / max(eye.z,4.);
         vec2 uv=vec2(fract(reflected.x/232.),clamp(.37 + reflected.y/115.,.01,.99));
+        vec2 bow=(coord-.5)*(.012+.014*style.g);
+        if(district==2.)uv+=bow;
         vec3 reflection=texture2D(streets,uv).rgb;
         if(probeReady>.5) {
-          vec3 reflectedScene=textureCube(streetProbe,bounce, .56).rgb;
+          vec3 reflectedScene=textureCube(streetProbe,normalize(bounce)+(district==2.?vec3(bow,0.):vec3(0.)), .56).rgb;
           reflection=mix(reflection,reflectedScene,.71);
         }
         float fresnel=.18 + .84 * pow(1.-clamp(v.z,0.,1.),4.);
         float reflectance=fresnel + .13 * wet + tower*.29 + style.b*.07;
         reflection*=mix(vec3(1.),vec3(.67,.87,1.),tower);
-        color=mix(color,reflection,clamp(reflectance,0.,.94)*(1.-style.r*.56));
+        color=mix(color,reflection,clamp(reflectance,0.,.94)*(1.-lit*.56));
         color+=.029 * (1.-night) * vec3(.28,.48,.62) * (.75+tower*.6);
+        if(district==2.){
+          float wash=sin(coord.x*67.+style.b*41.+.08*sin(coord.y*13.));
+          color*=1.-.085*smoothstep(.62,1.,wash)*smoothstep(.05,.4,coord.y);
+        }
         // Rare sun glints fall across individual panes.
         float glint=max(0.,dot(v,normalize(vec3(.59,-.34,1.))));
         color+=vec3(.85,.65,.38)*pow(glint,185.)*(1.-night)*(1.-wet);
@@ -315,7 +330,7 @@ export function roomMaterial(night, rain, snow, tower) {
 
 // Vertex-driven facade shading keeps memory bounded regardless of building
 // size. Different panel rows pick different washes and drip patterns.
-function ageing(material, worn, night) {
+function ageing(material, worn, night, district) {
   material.onBeforeCompile=shader=>{
     details(shader);
     shader.vertexShader='varying vec2 localUV; varying vec3 localPosition; varying float wallSeed;\n'+shader.vertexShader;
@@ -344,6 +359,26 @@ function ageing(material, worn, night) {
         diffuseColor.rgb*=1.-streak*streak*.32;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.12,.08),foot*salt*.32);
       ` : ''}
+      ${[
+        `// Resealed edges stand out against old panel joints.
+         float seal=min(min(localUV.x,1.-localUV.x),min(localUV.y,1.-localUV.y));
+         float seam=1.-smoothstep(.005,.013+fwidth(seal),seal);
+         vec3 mastic=mix(vec3(.085,.074,.052),vec3(.68,.65,.56),step(.74,wallSeed));
+         diffuseColor.rgb=mix(diffuseColor.rgb,mastic,seam*.71);`,
+        `// Flaking plaster at the plinth and streaks below metal joints.
+         float exposed=foot*smoothstep(.33,.61,grime*.36+plaster.r*.44+.23*wallSeed);
+         vec2 brick=fract(vec2(u*3.1+floor(y*7.)*.5,y*7.));
+         vec3 clay=mix(vec3(.28,.224,.17),vec3(.21,.089,.056),step(.066,min(brick.x,brick.y)));
+         diffuseColor.rgb=mix(diffuseColor.rgb,clay,exposed);
+         float drip=exp(-abs(localUV.x-.03)*38.)*(.46+.47*grime);
+         diffuseColor.rgb*=1.-vec3(.46,.29,.26)*drip;`,
+        `float wash=sin(43.*u+sin(u*9.)+.045*y);
+         diffuseColor.rgb*=1.-.08*smoothstep(.63,1.,wash);`,
+        `// Mud around the first course and torn blue protective film.
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.068,.035),foot*grime*.72);
+         float film=step(.81,wallSeed)*(1.-smoothstep(.09,.12,localUV.x+.064*grime-.02*localUV.y));
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.36,.53),film*.57);`
+      ][district]}
       // Ambient occlusion on the lintel, sill and returns.
       vec2 distanceFromWindow=abs(localUV-vec2(.5,.53))-vec2(.295,.263);
       float rim=length(max(distanceFromWindow,0.));
@@ -351,7 +386,7 @@ function ageing(material, worn, night) {
       ${night ? 'diffuseColor.rgb*=1.+.26*exp(-rim*9.);' : ''}
     `);
   };
-  material.customProgramCacheKey=()=> 'age-'+Number(worn)+'-'+Number(night);
+  material.customProgramCacheKey=()=> 'age-'+Number(worn)+'-'+Number(night)+'-'+district;
 }
 
 function patina(worn) {
@@ -386,7 +421,7 @@ export function building(s) {
   group.userData = {width, height: floors * s.height / 100, depth};
   const batches = new Map();
   const winter=s.season===2, tower=type===10, terrace=type===11, historic=type>=12;
-  const windowMat = roomMaterial(night, rain, winter, tower);
+  const windowMat = roomMaterial(night, rain, winter, tower,s.district,s.preview);
   const surface=panel(worn,type===9 || type===12);
   const materials = {
     wall: s.quality===1 ? new THREE.MeshLambertMaterial({map:surface})
@@ -399,7 +434,7 @@ export function building(s) {
     } : {}),
     room: windowMat
   };
-  ageing(materials.wall,worn,night);
+  ageing(materials.wall,worn,night,s.district??0);
   const matrix = new THREE.Matrix4(), tint = new THREE.Color();
   // A local facade coordinate system lets the same details wrap the ends.
   let angle = 0, ox = 0, oz = 0;
@@ -533,6 +568,7 @@ export function building(s) {
   }
   function portal(x, e) {
     const open = e + 1 === s.open;
+    if(open || !s.open && e===Math.floor(entrances/2))group.userData.entry={x,z:oz,open};
     box(x, .12, .68, 2.4, .24, 1.4, cap);
     box(x, .065, 1.45, 2.55, .13, .35, cap);
     box(x, 1.26, .07, 1.7, 2.25, .16, dark);

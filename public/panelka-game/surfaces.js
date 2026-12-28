@@ -1,3 +1,4 @@
+import { weather } from './climate.js';
 import * as T from './three.js';
 
 // Four original diffuse materials. Keep one GPU copy for the entire district.
@@ -24,11 +25,14 @@ export function details(shader) {
 export function stonework(material, wet=false, uplight=false) {
   material.onBeforeCompile=shader=>{
     details(shader);
-    const vary='varying vec3 place, axis;\n';
+    shader.uniforms.snowDepth=weather.snowDepth;
+    shader.uniforms.duskHour=weather.hour;
+    const vary='uniform float snowDepth,duskHour; varying vec3 place, axis; varying float topSurface;\n';
     shader.vertexShader=vary+shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
       place=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       axis=abs(normal);
+      topSurface=normal.y;
     `);
     shader.fragmentShader=vary+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
@@ -39,6 +43,11 @@ export function stonework(material, wet=false, uplight=false) {
       vec3 tex=surface(tile,uv/(path?3.4:4.7));
       float relief=tex.g-(path?.46:ground?.385:.675);
       diffuseColor.rgb*=clamp(1.+relief*(ground?2.45:1.75),.36,1.56);
+      if(topSurface>.96 && place.y>1.8 && !ground){
+        float drift=surface(vec2(1.,0.),place.xz*.096).r;
+        float cover=smoothstep(.03,.53,snowDepth+.62*(drift-.55));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.67,.75,.81),cover*.91);
+      }
       if(!ground) diffuseColor.rgb*=.72+.28*smoothstep(-.1,1.75,place.y);
       if(axis.y>.5 && place.y>5. && diffuseColor.g<.065) {
         float tar=surface(vec2(0.),place.xz*.19).g;
@@ -46,7 +55,7 @@ export function stonework(material, wet=false, uplight=false) {
       }
       ${wet?'if(ground) diffuseColor.rgb*=.72;':''}
     `).replace('#include <opaque_fragment>',`
-      ${uplight?'outgoingLight += diffuseColor.rgb*vec3(.62,.42,.18)*(.42+.7*pow(max(0.,cos(place.x*1.22)),4.))*exp(-.027*place.y);':''}
+      ${uplight?'outgoingLight += (smoothstep(16.5,18.75,duskHour)*(1.-smoothstep(22.5,24.,duskHour))+.21)*diffuseColor.rgb*vec3(.64,.36,.11)*(.42+.7*pow(max(0.,cos(place.x*1.22)),4.))*exp(-.027*place.y);':''}
       #include <opaque_fragment>
     `);
   };
@@ -81,7 +90,6 @@ export function terrain(material,kind,s,depth) {
       ` : `
         diffuseColor.rgb*=.88+.25*variance;
       `}
-      ${s.rain && s.season!==2?'diffuseColor.rgb*=.74;':''}
     `);
   };
   material.customProgramCacheKey=()=> 'terrain-'+kind+'-'+s.rain;

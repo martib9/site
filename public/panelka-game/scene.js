@@ -1,3 +1,5 @@
+import { contactRays } from './rays.js';
+import { climate, weather } from './climate.js';
 import { streetCapture, reflections } from './lighting.js';
 import * as T from './three.js';
 import { building } from './building.js';
@@ -33,7 +35,7 @@ function puddles(depth, quality, river, wet){
     vertices.push(-w/2,-z-d/2,0, w/2,-z-d/2,0, w/2,-z+d/2,0, -w/2,-z+d/2,0);
     indices.push(i,i+1,i+2,i,i+2,i+3);
   }
-  if(wet)strip(depth*.5+8,360,7.56);
+  if(wet)strip(depth*.5+8,540,7.56);
   if(river)strip(-35.5,280,14.75);
   const surface=new T.BufferGeometry();
   surface.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -42,9 +44,9 @@ function puddles(depth, quality, river, wet){
     textureWidth:size,textureHeight:size,multisample:0,
     shader:{
       ...shader,
-      uniforms:{...shader.uniforms,time:{value:0}},
+      uniforms:{...shader.uniforms,time:{value:0},gust:weather.cloudCover},
       vertexShader:'varying vec2 ground;\n'+shader.vertexShader.replace('vUv = textureMatrix','ground=position.xy; vUv = textureMatrix'),
-      fragmentShader:'varying vec2 ground; uniform float time;\n'+shader.fragmentShader.replace(
+      fragmentShader:'varying vec2 ground; uniform float time,gust;\n'+shader.fragmentShader.replace(
       'vec4 base = texture2DProj( tDiffuse, vUv );',`
       vec2 uv=vUv.xy/vUv.w;
       bool river=ground.y>0.;
@@ -52,8 +54,8 @@ function puddles(depth, quality, river, wet){
       float grain=fract(sin(dot(floor(p*vec2(8.,47.)),vec2(12.9898,78.233)))*43758.54);
       float wave=sin(p.y*17.+sin(p.x*3.+time*1.6)+time)+.5*sin(p.y*43.-time*2.7+.86*p.x);
       float wetness=smoothstep(-.85,.78,sin(p.x*.91+p.y*.42)+cos(p.y*2.72+sin(p.x*.71)));
-      uv.y+=river?.009*(wave+grain-.5):.013*(grain-.5);
-      uv.x+=river?.0017*wave:0.;
+      uv.y+=river?(.006+.009*gust)*(wave+grain-.5):.013*(grain-.5);
+      uv.x+=river?(.0013+.0017*gust)*wave:0.;
       vec4 base=texture2D(tDiffuse,uv);
       if(river)base.rgb*=vec3(.69,.85,.96);`).replace(
         'blendOverlay( base.rgb, color ), 1.0','base.rgb, river?.66:.11+.27*wetness+.16*grain')
@@ -78,6 +80,7 @@ export function createScene(canvas) {
   renderer.shadowMap.autoUpdate=false;
   renderer.info.autoReset=false;
   const world=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.08,1200);
+  const render=contactRays(renderer,camera);
   const capture=streetCapture(renderer,world);
   const target=new T.Vector3(), sun=new T.DirectionalLight(), ambient=new T.HemisphereLight();
   world.add(sun,sun.target,ambient);
@@ -193,6 +196,12 @@ export function createScene(canvas) {
   function update(s) {
     const changed=(...keys)=>keys.some(k=>state?.[k]!==s[k]);
     if(!changed(...Object.keys(s))) return;
+    // Clock ticks update uniforms. Only dawn/dusk and weather changes need
+    // different geometry, such as lit windows, snow and umbrellas.
+    if(!changed(...Object.keys(s).filter(k=>!['minutes','running','autoWeather'].includes(k)))){
+      state=s;
+      return;
+    }
     capture.refresh();
     if(!changed(...Object.keys(s).filter(k=>k!=='height'))){
       block.scale.y=s.height/300;
@@ -201,7 +210,7 @@ export function createScene(canvas) {
       state=s;
       return;
     }
-    const surroundings=changed('preview','district','night','rain','season','type','entrances','quality');
+    const surroundings=changed('sirens','reducedFlash','preview','district','night','rain','season','type','entrances','quality');
     const framing=changed('preview','district','floors','entrances','type','quality');
     remove(block);
     block=building(s);
@@ -230,7 +239,7 @@ export function createScene(canvas) {
       world.background=preview?studio:null;
       if(preview)world.fog=null;
       road=preview?new T.Group():street(s,width,depth);
-      city=preview?new T.Group():district(s,width,depth,haze);
+      city=preview?new T.Group():district(s,width,depth);
       world.add(city,road);
       const river=s.district===2;
       water=!preview && s.season!==2 && (s.rain||river) && s.quality>1 && gl.getExtension('EXT_color_buffer_float')
@@ -319,21 +328,25 @@ export function createScene(canvas) {
         place();
       }
     }else{
-    if(water)water.material.uniforms.time.value=elapsed;
-    road.userData.tick(elapsed);
-    city.userData.tick(camera,elapsed,block.userData.height);
-    world.fog.density=(state.rain?.0063:state.night?.0034:.00375)*Math.min(1,70/cameraDistance);
+      if(climate(state,elapsed,sun,ambient,world.fog))renderer.shadowMap.needsUpdate=true;
+      const {nightFactor,wetness,cloudCover}=climate.profile;
+      if(water)water.material.uniforms.time.value=elapsed;
+      road.userData.tick(elapsed,nightFactor,wetness);
+      city.userData.tick(camera,elapsed,block.userData.height,climate.profile.minutes,block.userData.entry,state.height);
+      world.fog.density=(.00375-.00035*nightFactor+.00255*cloudCover)*Math.min(1,70/cameraDistance);
     }
     capture.capture(state,block.userData.depth,water);
     renderer.info.reset();
-    renderer.render(world,camera);
+    const raySteps=render(world,sun,preview ? 0 : state.quality,climate.profile.nightFactor,climate.profile.cloudCover);
     if(profile){
       frames++;
       if(now-sample>=1000){fps=Math.round(frames*1000/(now-sample));sample=now;frames=0;}
       const car=road.userData.car;
-      canvas.dataset.profile=JSON.stringify({fps,quality:state.quality,calls:renderer.info.render.calls,
+      canvas.dataset.profile=JSON.stringify({fps,raySteps,quality:state.quality,calls:renderer.info.render.calls,
         triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,
-        ...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,cameraDistance,clearance,preview,district:state.district,zoomOutLimit,...city.userData.stats,parked:road.userData.parked,x:car?.position.x,angle:car?.userData.wheel.rotation.z,probe:!!reflections.probeReady.value,reflection:!!water});
+        ...climate.profile,...city.userData.mapStats,
+        traffic:road.userData.traffic?.filter(c=>c.kind).map(({kind,x,z,speed})=>({kind,x,z,speed})),
+        sirens:state.sirens,reducedFlash:state.reducedFlash,...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,cameraDistance,clearance,preview,district:state.district,zoomOutLimit,...city.userData.stats,parked:road.userData.parked,x:car?.position.x,angle:car?.userData.wheel.rotation.z,probe:!!reflections.probeReady.value,reflection:!!water});
     }
   }
   requestAnimationFrame(frame);

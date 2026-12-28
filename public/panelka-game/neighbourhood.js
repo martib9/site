@@ -1,5 +1,6 @@
 import { building, roomMaterial } from './building.js';
-import { details, stonework } from './surfaces.js';
+import { mapDistrict } from './geography.js';
+import { stonework } from './surfaces.js';
 import * as T from './three.js';
 
 // Each facade tile spans 16 bays and 16 storeys. The night mask lights
@@ -88,49 +89,16 @@ function facade(night,area) {
 export function neighbourhood(group,width,depth,s,random) {
   const {night,district:area}=s;
   const [map,emissiveMap]=facade(night,area);
-  const wall=new T.MeshLambertMaterial({map,emissiveMap,emissive:night?0xf3d7c8:0x907855});
-  wall.onBeforeCompile=shader=>{
-    details(shader);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      float streak=surface(vec2(0.,1.),vMapUv*vec2(4.,2.)).g;
-      diffuseColor.rgb*=clamp(.19+streak*1.14,.6,1.17);
-    `);
-    shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
-      #include <uv_vertex>
-      float span=abs(normal.x)>.5?length(instanceMatrix[2].xyz):length(instanceMatrix[0].xyz);
-      vMapUv*=round(vec2(span,length(instanceMatrix[1].xyz))/3.)/16.;
-      vMapUv.x+=floor(instanceMatrix[3].x)/16.;
-      vMapUv.y+=floor(instanceMatrix[3].z)/16.;
-      vEmissiveMapUv=vMapUv;
-    `);
-  };
-  const buildings=[];
-  function slab(x,z,w,d,h) {
-    buildings.push({x,z,w,d,h,parts:[],color:new T.Color(
-      [0xead8c7,0xf3f1df,0xe6bca9,0xc0cccc,0xeeddb7,0xc4c5bd][Math.floor(random()*6)])});
-  }
-  // Facing rows and perpendicular wings leave space for the street, the
-  // playground and the variable-length centre block. All sizes are metres.
-  for(const sign of [-1,1]){
-    for(let i=0;i<6;i++) slab(sign*(width/2+62+64*i),0,51,15,area===1?18:area===2?54:3*(6+(i*3+sign+2)%8));
-  }
-  for(let row=-7;row<=7;row++){
-    if(!row)continue;
-    const z=Math.sign(row)*(84+(Math.abs(row)-1)*53);
-    for(let col=-6;col<=6;col++){
-      const x=col*61+(row%2)*18;
-      const wing=(col+row)%4===0;
-      const high=[5,7,9,12,14,16][Math.floor(random()*6)];
-      if(area && z<0 && z>-165 && Math.abs(x)<136) continue;
-      const floors=area===1?5+Math.abs(col%3):area===2?high+8:area===3?high+6:high;
-      slab(x,z,wing?15:36+6*Math.floor(random()*3),wing?36:15,floors*3);
-    }
-  }
-  // The courtyard and facing rows use the editable model generator. Keep
-  // separate bounds per house so the renderer can cull whole elevations.
-  // Choose stable levels by plot, never swap buildings while orbiting.
   const obstacles=group.userData.obstacles??=[];
+  const {models:buildings,total}=mapDistrict(group,s,map,emissiveMap,width);
+  // Keep the central lot resizable. Its flanking blocks sit between the
+  // courtyard street, park and school, inside the reserved site.
+  for(const sign of [-1,1]){
+    const h=area===1?18:area===2?54:3*(9+sign*2);
+    buildings.push({x:sign*(width/2+62),z:0,w:51,d:15,h,a:0});
+    if(width<90)buildings.push({x:sign*125,z:0,w:31,d:14,h:h*.8,a:0});
+    if(area!==3 || sign<0)buildings.push({x:sign*111,z:46,w:38,d:14,h,a:0});
+  }
   const series=[
     [2,0,6,1,4,7,5,8,3],
     [12,13,12,12,13],
@@ -143,113 +111,42 @@ export function neighbourhood(group,width,depth,s,random) {
     [6,11,1,14,5,13],
     [1,14,10,9,3]
   ][area];
-  const distant=[];
   for(const [i,b] of buildings.entries()){
-    const {x,z,w,d,h}=b;
-    const r=Math.hypot(Math.max(0,Math.abs(x)-width*.5-w*.5),Math.max(0,Math.abs(z)-d*.5));
-    if(r>(s.quality===1?101:s.quality===2?125:148)){
-      distant.push(b);
-      obstacles.push({x,z,w,d,h:h+2.25});
-      continue;
-    }
+    const {x,z,w,d,h,a}=b;
+    const r=Math.hypot(x,z);
     const type=series[(i*7+Math.round(Math.abs(x+z)*.11))%series.length];
-    const along=w>d, long=Math.max(w,d), short=Math.min(w,d);
-    const entrances=Math.round(long/(area===2?19:16));
+    const entrances=Math.max(1,Math.round(w/(area===2?19:16)));
     const neighbour=building({...s,type,entrances,neighbour:i+1,
-      simplifyTrim:r>98 || s.quality===2,open:0,shop:false,
+      simplifyTrim:r>105 || s.quality===2,open:0,shop:false,
       lights:night?34+(i*13)%31:12+(i*19)%23,worn:area!==2 && i%4!==1,
       finish:finishes[(i*11+Math.abs(Math.round(z/4)))%finishes.length],
-      floors:h/3,height:area===1?346:300});
+      floors:Math.round(h/3),height:area===1?346:300});
     neighbour.position.set(x,0,z);
-    neighbour.rotation.y=along?(z>0?Math.PI:0):x<0?Math.PI/2:-Math.PI/2;
-    neighbour.scale.x=long/neighbour.userData.width;
-    neighbour.scale.z=short/neighbour.userData.depth;
+    neighbour.rotation.y=-a+(z>0?Math.PI:0);
+    neighbour.scale.x=w/neighbour.userData.width;
+    neighbour.scale.z=d/neighbour.userData.depth;
     group.add(neighbour);
-    obstacles.push({x,z,w:w+1,d:d+1,h:neighbour.userData.height+(area===1?9:5)});
+    obstacles.push({x,z,w:Math.abs(w*Math.cos(a))+Math.abs(d*Math.sin(a))+1,
+      d:Math.abs(w*Math.sin(a))+Math.abs(d*Math.cos(a))+1,h:neighbour.userData.height+(area===1?9:5)});
   }
-  group.userData.neighbours=buildings.length;
-  group.userData.detailed=buildings.length-distant.length;
-  const matrix=new T.Matrix4(), roof=new T.MeshLambertMaterial({color:s.season===2?0xe1e8ed:0x746e64});
-  const shell=new T.InstancedMesh(new T.BoxGeometry(),[wall,wall,roof,roof,wall,wall],distant.length);
-  group.add(shell);
-  for(const b of distant){
-    const {x,z,w,d,h,parts}=b;
-    function part(dx,y,dz,sx,sy,sz,color){
-      parts.push([new T.Matrix4().makeScale(sx,sy,sz).setPosition(x+dx,y,z+dz),new T.Color(color)]);
-    }
-    part(0,.35,0,w+.4,.7,d+.4,0x514f48);
-    part(0,h,0,w+.6,.42,d+.6,0x554f48);
-    const along=w>d, span=Math.max(w,d);
-    const isNear=Math.hypot(x,z)<(s.quality===1?184:251);
-    if(isNear && area===1){
-      for(const y of [3.3,h-.57,h+.46])part(0,y,0,w+.88,.36,d+.88,0xe4d5ba);
-    }else if(isNear){
-      for(const side of [-1,1]){
-        for(let l=-span/2+5;l<span/2;l+=15){
-          const edge=side*7.66;
-          part(along?l:edge,h/2,along?edge:l,along?.49:.61,h,along?.61:.49,area===2?0x425968:0xc2b7a3);
-        }
-      }
-    }
-    for(let i=-span/2+6;i<span/2;i+=15){
-      part(along?i:0,h+1,along?0:i,4,2,4,0x958f82);
-      part(along?i:0,h+2,along?0:i,4.4,.22,4.4,0x484742);
-      if(!isNear)continue;
-      if(!area || area===3){
-        part(along?i:0,h+3.46,along?0:i,.15,3.55,.15,0x414347);
-        part(along?i:0,h+4.74,along?0:i,1.72,.083,.086,0x414347);
-      }
-      for(const side of [-1,1]){
-        const edge=side*7.7;
-        part(along?i:edge,1.3,along?edge:i,along?2:1,2.6,along?1:2,0x353c3b);
-        part(along?i:edge,2.7,along?edge:i,along?3:2,.2,along?2:3,0x89887f);
-      }
-    }
-  }
-  const trim=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),
-    distant.reduce((total,b)=>total+b.parts.length,0));
-  group.add(trim);
-  shell.count=trim.count=0;
-  for(const b of distant){
-    shell.setMatrixAt(shell.count,matrix.makeScale(b.w,b.h,b.d).setPosition(b.x,b.h/2,b.z));
-    shell.setColorAt(shell.count++,b.color);
-    for(const [m,c] of b.parts){
-      trim.setMatrixAt(trim.count,m);
-      trim.setColorAt(trim.count++,c);
-    }
-  }
+  group.userData.neighbours=buildings.length+total;
+  group.userData.detailed=buildings.length;
 }
 
 // Non-interactive amenities occupy their own plots off the main street.
 export function amenities(group,s,width,depth){
   const panes=[],boxes=[],snow=s.season===2;
   const put=(x,y,z,w,h,d,c)=>boxes.push([new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z),c]);
-  const service=snow?0x879098:0x5f605d;
-  for(let row=-7;row<=7;row++){
-    if(!row)continue;
-    const z=Math.sign(row)*(61+(Math.abs(row)-1)*53);
-    const gap=s.district && z<0 && z>-165?142:0;
-    for(const side of [-1,1]){
-      const x=side*(225+gap/2),span=450-gap;
-      put(x,-.034,z,span,.043,5.2,service);
-      put(x,-.026,z+3.16,span,.038,1.12,0x93918b);
-      for(let j=gap;j<450;j+=9)put(side*(j+2),-.007,z,2.7,.01,.095,0xcac9b9);
-    }
-    const mid=z+Math.sign(row)*23;
-    for(let col=-6;col<=6;col++){
-      const x=col*61+(row%2)*18+30.5;
-      if(Math.abs(x)<gap)continue;
-      put(x,-.035,mid,4.2,.034,60,service);
-      put(x-29,-.036,mid+11,58,.045,2.4,0x948e80);
-    }
+  // Continuous pavements join the station, plaza, park and service
+  // doors. The live carriageway occupies the centre of its own strip.
+  for(const side of [-1,1]){
+    put(side*(width/2+21),-.03,-2,2,.054,29,0x93938b);
+    put(side*59,-.03,34,2,.054,33,0x989588);
+    put(side*91,-.029,33,108,.052,2.3,0x928d82);
   }
-  for(const sign of [-1,1]){
-    const x=sign*(width/2+21);
-    put(x,-.026,47,5,.048,28,service);
-    put(x,-.025,s.district===2?-9.5:-22,5,.05,s.district===2?35:60,service);
-    put(x,-.02,0,1.2,.042,4,0xb7b5ab);
-  }
-  if(!s.district)put(0,-.021,-55,2,.042,18,0x898784);
+  put(0,-.029,depth/2+35,107,.052,8,0x958f84);
+  put(-25,-.028,depth/2+26,3,.054,14,0x8e8c85);
+  put(32,-.028,depth/2+26,3,.054,14,0x8e8c85);
   function venue(x,z,w,levels,kind){
     const mall=kind===2,face=z<0?1:-1;
     const h=levels*3.65,front=z+face*8;

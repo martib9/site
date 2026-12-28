@@ -1,12 +1,16 @@
 import { createScene } from './scene.js';
+import { unlockSirens } from './street.js';
 
 const defaults = {
   district: 0, floors: 7, entrances: 3, height: 300, finish: 0, lights: 55,
-  season: 1, night: false, rain: false, shop: false, worn: true, open: 0, type: 0
+  minutes: 900, running: false, autoWeather: false, season: 1, night: false, rain: false, shop: false, worn: true, open: 0, type: 0
 };
 
 const byId = id => document.getElementById(id);
 const scene = createScene(byId('city'));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+byId('reducedFlash').checked = reduced.matches;
+byId('sirens').checked = false;
 if (document.documentElement.classList.contains('flat')) {
   byId('spinHint').textContent = 'Режим 2D · Перетаскивайте вид';
   byId('intro').querySelector('p').textContent = 'Режим 2D. Выберите дом и настройте фасад, двор и погоду.';
@@ -19,7 +23,7 @@ if (document.documentElement.classList.contains('flat')) {
   byId('quality').closest('label').hidden = true;
   byId('cameraHints').textContent = 'Режим 2D. Перетащите двор, чтобы сдвинуть вид. Измените масштаб двумя пальцами или колёсиком мыши.';
 }
-const fields = Object.keys(defaults).filter(key => key !== 'finish' && key !== 'district');
+const fields = Object.keys(defaults).filter(key => !['finish','district','running','autoWeather'].includes(key));
 const finishes = [...document.querySelectorAll('[data-finish]')];
 const outputs = [...document.querySelectorAll('output[for]')];
 
@@ -41,12 +45,48 @@ function notify(message) {
 }
 
 function display(key, value) {
+  if (key === 'minutes') return [Math.floor(value / 60), value % 60].map(n => String(n).padStart(2,'0')).join(':');
   if (key === 'height') return value + ' см';
   if (key === 'lights') return value + '%';
   if (key === 'open' && !value) return 'Закрыты';
   return String(value);
 }
 
+// These preferences belong to the viewer and stay independent of A/B.
+function send(state) {
+  scene.update({ ...state, quality: Number(byId('quality').value),
+    sirens: byId('sirens').checked, reducedFlash: byId('reducedFlash').checked });
+}
+
+let clockTimer;
+function isNight(minutes) {
+  return minutes < 360 || minutes >= 1200;
+}
+function clockTick() {
+  if (document.hidden || comparing || !draft.running || body.dataset.step !== 'builder') return;
+  draft.minutes = (draft.minutes + 1) % 1440;
+  draft.night = isNight(draft.minutes);
+  // One four-minute day spans a year. Rain or snow gives way to dry air
+  // two hours into each season. Manual weather edits stop this cycle.
+  if (draft.autoWeather && draft.minutes % 360 === 0) {
+    draft.season = (draft.season + 1) % 4;
+    draft.rain = true;
+    render();
+    return;
+  }
+  if (draft.autoWeather && draft.minutes % 360 === 120) {
+    draft.rain = false;
+    render();
+    return;
+  }
+  const input = byId('minutes');
+  input.value = draft.minutes;
+  input.style.setProperty('--pct', draft.minutes / 1439 * 100 + '%');
+  input.setAttribute('aria-valuetext', display('minutes',draft.minutes));
+  document.querySelector('output[for=minutes]').textContent = display('minutes',draft.minutes);
+  byId('night').checked = draft.night;
+  send(draft);
+}
 function render() {
   const state = comparing ? snapshot : draft;
   byId('open').max = state.entrances;
@@ -81,14 +121,57 @@ function render() {
   byId('compare').disabled = !snapshot;
   byId('compare').setAttribute('aria-pressed', comparing);
   byId('location').querySelector('span').textContent = districts[state.district].title;
-  scene.update({ ...state, quality: Number(byId('quality').value) });
+  const playing = !comparing && state.running && body.dataset.step === 'builder';
+  byId('autoWeather').disabled = comparing;
+  byId('autoWeather').setAttribute('aria-pressed',state.autoWeather);
+  const clock = byId('running');
+  clock.disabled = comparing;
+  clock.setAttribute('aria-pressed', playing);
+  clock.title = playing ? 'Остановить часы' : 'Запустить часы';
+  clock.setAttribute('aria-label', clock.title);
+  if (playing && !clockTimer) clockTimer = setInterval(clockTick, 1000 / 6);
+  if (!playing) { clearInterval(clockTimer); clockTimer = null; }
+  send(state);
 }
 
+byId('running').addEventListener('click', () => {
+  draft.running = !draft.running;
+  render();
+});
+byId('autoWeather').addEventListener('click', () => {
+  draft.autoWeather = !draft.autoWeather;
+  if (draft.autoWeather) {
+    draft.running = true;
+    draft.rain = draft.minutes % 360 < 120;
+    notify('Год за 4 минуты. Пауза остановит часы и смену сезонов.');
+  } else {
+    notify('Сезон и погода зафиксированы. Часы можно остановить отдельно.');
+  }
+  render();
+});
+byId('sirens').addEventListener('change', event => {
+  unlockSirens(event.target.checked);
+  render();
+});
+byId('reducedFlash').addEventListener('change', render);
+reduced.addEventListener('change', () => {
+  byId('reducedFlash').checked = reduced.matches;
+  render();
+});
 byId('quality').addEventListener('change', render);
 for (const key of fields) {
   const field = byId(key);
   field.addEventListener(field.type === 'range' ? 'input' : 'change', () => {
     draft[key] = field.type === 'checkbox' ? field.checked : Number(field.value);
+    if (['season','rain','minutes','night'].includes(key)) draft.autoWeather = false;
+    if (key === 'minutes') {
+      draft.running = false;
+      draft.night = isNight(draft.minutes);
+    }
+    if (key === 'night') {
+      draft.running = false;
+      draft.minutes = draft.night ? 1320 : 900;
+    }
     if (key === 'season' && draft.season === 2) draft.rain = true;
     draft.open = Math.min(draft.open, draft.entrances);
     render();
@@ -102,7 +185,7 @@ for (const swatch of finishes) {
 }
 
 byId('save').addEventListener('click', () => {
-  snapshot = { ...draft };
+  snapshot = { ...draft, running: false, autoWeather: false };
   notify('Вариант A сохранён. Теперь меняйте B.');
   render();
 });
@@ -128,9 +211,11 @@ function pick(count) {
 }
 byId('random').addEventListener('click', () => {
   const entrances = 1 + pick(10);
+  const night = !!pick(2);
   draft = {
+    minutes: night ? 1320 : 900, running: false, autoWeather: false,
     floors: 2 + pick(24), entrances, height: 250 + 5 * pick(31), finish: pick(finishes.length),
-    district: draft.district, season: pick(3), lights: 5 * pick(21), night: !!pick(2), rain: !!pick(2), shop: !!pick(2),
+    district: draft.district, season: pick(4), lights: 5 * pick(21), night, rain: !!pick(2), shop: !!pick(2),
     worn: !!pick(2), open: pick(entrances + 1), type: pick(byId('type').options.length)
   };
   render();
@@ -197,7 +282,7 @@ function selectModel(index) {
   }
   centreThumb();
   const model = directDistrict ? draft : selectedModel();
-  scene.update({ ...model, quality: Number(byId('quality').value) });
+  send(model);
   scene.resetCamera();
 }
 function show(step) {
@@ -250,8 +335,8 @@ for (const area of document.querySelectorAll('[data-district]')) {
     const { season, night, rain } = districts[district];
     const keepWeather = returnToEditor && district === draft.district;
     draft = { ...model, district, ...(keepWeather ? {
-      season: draft.season, night: draft.night, rain: draft.rain
-    } : { season, night, rain }) };
+      season: draft.season, night: draft.night, rain: draft.rain, minutes: draft.minutes, running: draft.running, autoWeather: draft.autoWeather
+    } : { season, night, rain, minutes: night ? 1320 : 900, running: false, autoWeather: false }) };
     show('builder');
   });
 }

@@ -401,3 +401,65 @@ footer button { background: #ffffff12; font-size: 14px }
   [data-step=types] #viewport, [data-step=districts] #viewport { inset: 52px 2vw 220px }
   .carousel { justify-content: space-between; margin-top: 8px }
 }
+
+.credits {
+  position: fixed;
+  z-index: 1;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  padding: 0 3px;
+  background: #10161ed6;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.credits a { color: inherit; text-underline-offset: 2px; padding: 5px }
+[data-step=types] .credits, [data-step=districts] .credits,
+.flat .credits, .flat .clock, .flat .yard-options, .flat [data-tab=effects] { display: none }
+.bar [data-tab] { padding-inline: 12px }
+.bar [data-tab=effects] { padding: 0; width: 42px }
+#effects .line { min-height: 44px }
+#effects p { color: #d3d4d8; font-size: 14px; line-height: 1.4; margin: 0 }
+.yard-options { display: flex; gap: 12px }
+.yard-options label { flex: 1; min-width: 0; display: grid; gap: 5px; grid-template-columns: 1fr }
+#season, #quality { width: 100%; min-width: 0 }
+.clock { grid-template-columns: auto 1fr auto; align-items: center }
+.clock label { grid-column: 2; grid-row: 1; padding-left: 6px }
+.clock input { grid-column: 1/-1; grid-row: 2 }
+#running { grid-column: 1; grid-row: 1; width: 38px; min-height: 35px; background: #ffffff19; color: var(--tint) }
+#running svg { width: 18px; stroke-width: 2.6 }
+#running[aria-pressed=false] path:last-child, #running[aria-pressed=true] path:first-child { display: none }
+#running[aria-pressed=true] { background: var(--accent); color: var(--ink) }
+#yard { height: 282px }
+.flat #yard { height: 270px }
+@media (max-width:899px), (max-height:570px) {
+  .bar [data-tab] { padding-inline: 9px }
+  .bar [data-tab=effects] { padding: 0 }
+  #yard, .flat #yard { height: 158px }
+  .yard-options label { gap: 1px; font-size: 12px }
+  .yard-options select { height: 32px; font-size: 15px }
+  #yard .toggles label { min-height: 36px }
+  #yard .slider { grid-template-columns: 97px minmax(0,1fr) 52px }
+  #yard .clock { grid-template-columns: 36px 61px minmax(0,1fr) 52px }
+  #yard .clock input { grid-column: 3; grid-row: 1 }
+  #yard .clock output { grid-column: 4; grid-row: 1 }
+  #running { width: 36px; min-height: 32px }
+  #effects p { font-size: 13px }
+  [data-step=builder] .credits { top: calc(var(--top) + 45px); left: 10px; bottom: auto; right: auto }
+  .credits { font-size: 10px; bottom: 3px; right: 12px }
+}
+@media (max-height:570px) and (min-width:540px) {
+  [data-step=builder] .credits { left: var(--left) }
+}
+@media (min-width:900px) and (min-height:571px) and (max-height:595px) {
+  [data-step=builder] .credits { right: 404px }
+}
+#autoWeather { gap: 5px; background: #ffffff19; min-height: 36px; padding: 0 9px; font-size: 14px }
+#autoWeather svg { width: 18px }
+#autoWeather[aria-pressed=true] { background: var(--accent); color: var(--ink) }
+.flat #autoWeather { display: none }
+@media (max-width:899px), (max-height:570px) {
+  #autoWeather { min-height: 32px; font-size: 13px }
+  #yard .toggles label { gap: 6px }
+}

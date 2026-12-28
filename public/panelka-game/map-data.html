@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Moscow district atlas · Panelka</title>
+  <meta name="description" content="Compare four OpenStreetMap extracts with the streets, waterways and building plots adapted for Panelka’s 3D Moscow builder.">
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="atlas.css">
+  <script type="module" src="atlas.js"></script>
+</head>
+<body>
+  <header><span><img src="favicon.svg" alt="" width="27" height="27"> Panelka</span><a href="/panelka-game/">Back to builder ↗</a></header>
+  <main>
+    <h1>Moscow district atlas</h1>
+    <p>Compare the mapped streets and buildings with the space carved out for your courtyard.</p>
+    <div class="atlas">
+      <nav aria-label="District">
+        <button aria-pressed="true"><b>01</b>Sleeper<small lang="ru">Спальник</small></button>
+        <button aria-pressed="false"><b>02</b>Centre<small lang="ru">ЦАО</small></button>
+        <button aria-pressed="false"><b>03</b>City<small lang="ru">Мажор</small></button>
+        <button aria-pressed="false"><b>04</b>Beyond MKAD<small lang="ru">заМКАДышь</small></button>
+      </nav>
+      <figure>
+        <div class="frame">
+          <canvas id="map" aria-label="District plan. Drag or use arrow keys to pan. Plus and minus zoom. Home resets the view." tabindex="0"></canvas>
+          <div class="switch" role="group" aria-label="Map layer">
+            <button aria-pressed="true">Source map</button><button aria-pressed="false">Game layout</button>
+          </div>
+          <div class="zoom" role="group" aria-label="Map view">
+            <button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button>
+            <button aria-label="Reset view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+          </div>
+          <a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>
+        </div>
+        <figcaption><span>Buildings</span><span>Streets</span><span>River</span><span id="focus">Featured streets</span></figcaption>
+      </figure>
+      <section class="details" aria-live="polite">
+        <h2 id="district">Kuntsevo</h2>
+        <p id="description">Loading map data…</p>
+        <dl><div><dt>Building outlines</dt><dd id="buildings">—</dd></div><div><dt>Street segments</dt><dd id="roads">—</dd></div></dl>
+        <a id="download" href="map0.js" download>Download district data ↓</a>
+      </section>
+    </div>
+    <section class="notes">
+      <div>
+        <h2>Reading the plans</h2>
+        <p>Both views use the same local coordinates. Each extract is rotated, compressed and clipped to a square 1,220 game metres wide. The north arrow shows the original orientation. The scale bar measures game distances.</p>
+        <p>The source view includes selected streets, simplified building outlines and the Moskva River centreline. Small outbuildings, tunnels and unnamed pedestrian paths are omitted. Road widths are estimates by street class.</p>
+      </div>
+      <div>
+        <h2>What changed in the game</h2>
+        <p>The game routes streets around the building site, adds turning areas and clears conflicting footprints. Moscow City also gets a reshaped riverfront. The orange block represents a three-entrance house. Nearby landmarks are schematic.</p>
+        <p>Counts refer to the map files. The builder adjusts nearby plots for house size and render quality. Some building heights are estimated. These plans are for comparison and should not be used for navigation.</p>
+      </div>
+    </section>
+    <footer>
+      <h2>Sources and downloads</h2>
+      <p>Map data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>, from the <a href="https://download.bbbike.org/osm/bbbike/Moscow/">BBBike Moscow extract</a> of <time datetime="2026-12-26">26 December 2026</time>. The adapted map databases are available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License 1.0</a>.</p>
+      <p>Each JavaScript file includes both layouts, the geographic origin, rotation and scale.</p>
+      <div class="files"><a href="map0.js" download>Sleeper · map0.js ↓</a><a href="map1.js" download>Centre · map1.js ↓</a><a href="map2.js" download>City · map2.js ↓</a><a href="map3.js" download>Beyond MKAD · map3.js ↓</a></div>
+    </footer>
+  </main>
+</body>
+</html>

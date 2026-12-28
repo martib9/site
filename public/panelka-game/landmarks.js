@@ -1,3 +1,4 @@
+import { weather } from './climate.js';
 import { stonework } from './surfaces.js';
 import { reflections, probeGLSL } from './lighting.js';
 import * as T from './three.js';
@@ -55,7 +56,7 @@ function workshop(group,s,obstacle){
   function finish(){
     for(const {kind,matrices,colors,glow} of batches.values()){
       const material=glow?new T.MeshBasicMaterial():new T.MeshLambertMaterial();
-      if(!glow)stonework(material,s.rain && s.season!==2,s.night && s.district===1);
+      if(!glow)stonework(material,s.rain && s.season!==2,s.district===1);
       const mesh=new T.InstancedMesh(generators[kind](),material,colors.length/3);
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
@@ -155,6 +156,57 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
     }
   }
   tower(-77,z,1.12,true);tower(-16,z,.63,false);
+  // The mapped paths leave a triangular gap by the river. Fill it with a
+  // compressed Kremlin ensemble. Bend the front wall behind the theatre.
+  const walls=[[-110,z],[-161,-126],[-131,-223],[-87,-366],[-8,-326],[79,-248],
+    [202,-117],[134,-107],[52,-122],[18,-122],[18,z]];
+  walls.forEach(([x,z],i)=>{
+    if(!i)return;
+    const [x0,z0]=walls[i-1],len=Math.hypot(x-x0,z-z0);
+    const yaw=-Math.atan2(z-z0,x-x0);
+    block((x+x0)/2,4.7,(z+z0)/2,len+.8,9.4,3.8,red,false,yaw);
+    block((x+x0)/2,9.42,(z+z0)/2,len+.8,.47,4.1,snow||0x763a27,false,yaw);
+    const n=Math.ceil(len/2.5);
+    for(let k=0;k<n;k++){
+      const t=(k+.5)/n;
+      block(x0+(x-x0)*t,10.18,z0+(z-z0)*t,1.56,1.21,3.75,red,false,yaw);
+    }
+    if(i>7)return;
+    const h=i%2?18:13;
+    column(x,h/2,z,5.6,h,red);
+    column(x,h,z,6.1,.94,cream);
+    shape('spire',x,h+7,z,6,14,6,green);
+    column(x,h+14.7,z,.14,2,brass);
+  });
+  // A belfry and grouped gilded domes above the inner square.
+  function dome(x,y,z,r){
+    column(x,y,z,r,r*1.82,cream);
+    column(x,y+r*.73,z,r*1.11,.42,brass);
+    shape('orb',x,y+r*1.45,z,r*1.15,r*1.21,r*1.15,0xe6b449,night);
+    shape('spire',x,y+r*2.39,z,.84*r,r*1.48,.84*r,0xd79c2c,night);
+    column(x,y+r*3.35,z,.084,2.7,brass,night);
+    block(x,y+r*3.5,z,1.36,.15,.13,brass,night);
+  }
+  for(const [x,z] of [[-36,-188],[28,-220],[76,-169]]){
+    block(x,10.7,z,24,21.4,26,cream);
+    block(x,21.35,z,25,.89,27,snow||0x647774);
+    for(let j=-2;j<=2;j++){
+      block(x+4.4*j,13.4,z+13.1,.98,7,.21,night?0xe4b560:0x433927,night);
+      for(const k of [-1,1])column(x+4.4*j+1.85,11,z+13*k,.48,21.3,cream);
+    }
+    dome(x,25,z,4.65);
+    for(const a of [-7,7])for(const b of [-8,8])dome(x+a,23,z+b,2.5);
+  }
+  for(let i=0;i<3;i++){
+    const r=7.6-i*1.7,y=7.6+i*15;
+    column(4,y,-188,r,15.2,cream);
+    column(4,y+7.5,-188,r+.5,.8,brass);
+    for(let k=0;k<8;k++){
+      const a=k*Math.PI/4;
+      block(4+r*Math.sin(a),y+1,-188+r*Math.cos(a),1.52,5.1,.41,0x443425,false,a);
+    }
+  }
+  dome(4,47,-188,3.82);
   // Theatre. Two pediments, eight freestanding columns and bronze horses.
   const x=22,b=-77,stone=0xe5cda2,pale=0xffedd0;
   obstacle(x,b-10,59,43,37);
@@ -222,7 +274,7 @@ export function landmarks(parent,s,width,depth){
   if(s.district===3)outskirts(api);
   api.finish();
   return (camera,time)=>{
-    if(onFrame)onFrame(time);
+    if(onFrame)onFrame(time,weather.nightFactor.value);
   };
 }
 
@@ -277,14 +329,45 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
   });
   map.wrapS=T.RepeatWrapping;
   map.anisotropy=4;
+  const headlights=Array.from({length:8},()=>new T.Vector3());
   const material=new T.MeshPhongMaterial({map,emissiveMap:map,emissive:night?0xfff7f0:0x454954,
     vertexColors:true,side:T.DoubleSide,specular:0x7799aa,shininess:84});
   material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,reflections);
-    shader.fragmentShader=probeGLSL+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    Object.assign(shader.uniforms,reflections,{headlights:{value:headlights},clockHour:weather.hour,nightFactor:weather.nightFactor});
+    shader.vertexShader='varying vec3 towerPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      towerPoint=position;
+    `);
+    shader.fragmentShader=probeGLSL+'varying vec3 towerPoint;uniform float clockHour,nightFactor; uniform vec3 headlights[8];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
       vec3 eyeRay=normalize(vViewPosition);
       vec3 r=inverseTransformDirection(reflect(-eyeRay,normal),viewMatrix);
+      vec2 pane=fract(vMapUv*vec2(32.,64.))-.5;
+      float storey=floor(towerPoint.y/3.14);
+      vec2 waviness=.016*pane+.005*sin(15.*pane);
+      r=normalize(r+vec3(waviness,0.));
       float fresnel=pow(1.-clamp(dot(normal,eyeRay),0.,1.),3.);
+      float offset=fract(sin(72.31*storey+floor(towerPoint.x/24.))*329.28);
+      float darken=smoothstep(19.8+2.5*offset,21.+2.5*offset,clockHour);
+      if(clockHour<6.)darken=1.;
+      outgoingLight*=1.-.73*darken*nightFactor;
+      // A cleaning crew lights a moving group of rooms on one floor.
+      float sweep=mod(clockHour*6.,42.);
+      float cleaning=1.-smoothstep(.15,.83,abs(sweep-storey));
+      cleaning*=1.-smoothstep(2.,6.,abs(mod(towerPoint.x-clockHour*9.+8.,16.)-8.));
+      outgoingLight+=cleaning*vec3(.58,.68,.71)*nightFactor;
+      float wash=sin(55.*pane.x+.13*pane.y+offset);
+      outgoingLight*=1.-.13*smoothstep(.57,1.,wash);
+      // Intersect the reflected view ray with each moving headlight plane.
+      // Widen the lobe for slightly bowed glass and the headlight halo.
+      if(nightFactor>.03 && r.z>.07 && towerPoint.y<50.){
+        for(int i=0;i<8;i++){
+          vec3 lamp=headlights[i];
+          vec2 offsetToLamp=towerPoint.xy+r.xy*(lamp.z-towerPoint.z)/r.z-lamp.xy;
+          offsetToLamp.x=abs(offsetToLamp.x)-.48;
+          float d2=dot(offsetToLamp,offsetToLamp);
+          outgoingLight+=nightFactor*vec3(.9,.62,.32)*(.05/(.11+d2)+.043*exp(-.15*d2));
+        }
+      }
       vec3 sky=mix(vec3(.16,.27,.39),vec3(.69,.85,.98),1.-smoothstep(.035,.41,abs(r.y)));
       float gleam=smoothstep(.03,.16,r.y)*(1.-smoothstep(.17,.28,r.y));
       sky=(sky+.35*gleam)*${night?'.08':'1.'};
@@ -379,17 +462,17 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
   }
   // Elevated roadway on pairs of concrete supports.
   const road=-53;
-  obstacle(0,road,220,13,8);
+  obstacle(0,road,540,13,8);
   obstacle(0,-68,209,12,10);
-  block(0,6.1,road,220,1.1,13,0x858784);
-  block(0,6.68,road,220,.12,12.41,0x42474a);
-  for(let i=-18;i<18;i++)for(const side of [-1,1]){
+  block(0,6.1,road,540,1.1,13,0x858784);
+  block(0,6.68,road,540,.12,12.41,0x42474a);
+  for(let i=-45;i<45;i++)for(const side of [-1,1]){
     block(6*i,6.75,road+side*3.03,2.7,.015,.11,0xdfd9c6);
     block(6*i,7.19,road+side*6.461,.31,.098,.013,0xffdca1,night);
     block(6*i,6.75,road+side*5.87,6,.015,.13,0xeee8cf);
   }
-  for(const z of [-6.25,0,6.25])block(0,7.1,road+z,220,.81,.41,snow||0xb6b8b2);
-  for(let i=-7;i<=7;i++){
+  for(const z of [-6.25,0,6.25])block(0,7.1,road+z,540,.81,.41,snow||0xb6b8b2);
+  for(let i=-18;i<=18;i++){
     const x=i*15;
     for(const side of [-1,1]){
       column(x,3,road+side*3.59,.78,6,0x797d80);
@@ -399,7 +482,49 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
     }
     column(x,9.2,road,.089,4,0x75797c);
   }
-  return ringTraffic(group,night,economy);
+  // Descend from the viaduct into the two mapped embankment junctions.
+  for(const sign of [-1,1]){
+    const slope=Math.atan2(6.74,80);
+    function ramp(offset,z,h,d,color){
+      const deck=new T.Mesh(new T.BoxGeometry(Math.hypot(80,6.74)+.08,h,d),
+        new T.MeshLambertMaterial({color}));
+      deck.position.set(sign*310,3.37+offset,road+z);
+      deck.rotation.z=-sign*slope;
+      deck.receiveShadow=true;
+      group.add(deck);
+    }
+    ramp(-.55,0,1.08,13,0x858784);
+    ramp(-.06,0,.12,12.41,0x42474a);
+    for(const z of [-6.25,0,6.25])ramp(.33,z,.74,.41,snow||0xb6b8b2);
+    for(let i=1;i<=13;i++){
+      const x=sign*(270+i*6),y=6.74*(1-i*6/80);
+      for(const side of [-1,1]){
+        beam([x-sign*1.35,y+.137,road+side*3.03],[x+sign*1.35,y-.092,road+side*3.03],.06,0xdfd9c6);
+        if(i%2!==0)continue;
+        beam([x,y+.6,road],[x,y+4.5,road],.079,0x535862);
+        beam([x,y+4.5,road],[x,y+5,road+side*2.85],.09,0x777e84);
+        block(x,y+5,road+side*2.88,.45,.25,1.41,0xffcf88,night);
+      }
+    }
+    for(let i=1;i<=8;i++){
+      const y=6.74*(1-i*.1);
+      block(sign*(270+i*8),(y-1)*.5,road,1.14,Math.max(.15,y-1),10,0x797d80);
+    }
+  }
+  const drive=ringTraffic(group,night,economy);
+  const lamps=group.getObjectByName('ringLamps'),matrix=new T.Matrix4();
+  const order=Array.from({length:lamps.count},(_,i)=>i);
+  return (time,dark)=>{
+    drive(time,dark);
+    if(dark<.03)return;
+    // The nearest eight vehicles supply the moving glass highlights.
+    const a=lamps.instanceMatrix.array;
+    order.sort((i,j)=>Math.abs(a[i*16+12])-Math.abs(a[j*16+12]));
+    for(let i=0;i<headlights.length;i++){
+      lamps.getMatrixAt(order[i],matrix);
+      headlights[i].set(2.16,.62,0).applyMatrix4(matrix);
+    }
+  };
 }
 
 function outskirts({group,obstacle,block,column,beam,night,snow,economy}){
