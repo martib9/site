@@ -151,7 +151,10 @@ export function climate(s, elapsed, sun, ambient, fog) {
   const dark=w.nightFactor.value=1-smooth(above,-1.35,.72);
   const sunset=w.sunset.value=(1-smooth(Math.abs(above),0,2.4))*(1-rain*.8);
   const day=smooth(above,0,4.7);
-  const angle=(hour-13)*Math.PI/12+.35;
+  // The Sleeper courtyard faces the late sun. Ease its offset back to
+  // zero after dusk so the light direction is continuous at midnight.
+  const west=s.district===0?.97*(smooth(hour,14,20)-smooth(hour,20,24)):0;
+  const angle=(hour-13)*Math.PI/12+.35-west;
   const elevation=.075+day*(winter?.38:s.season===1?.51:.62)+.47*smooth(-above,0,3.8);
   const dir=w.sunDirection.value.set(-Math.sin(angle)*Math.cos(elevation),
     Math.sin(elevation),Math.cos(angle)*Math.cos(elevation));

@@ -138,7 +138,7 @@ export function courtyard(group,width,depth,quality,autumn,random) {
 // one instanced mesh. Each figure follows a path at its own stride cadence.
 export function residents(group,s,width,depth) {
   const mobile=s.quality===1, count=mobile?20:36;
-  const capacity=count+5+(mobile?10:18);
+  const capacity=count+24+(mobile?10:18);
   const forms=new T.InstancedMesh(new T.SphereGeometry(1,mobile?6:8,mobile?4:6),
     new T.MeshLambertMaterial(),capacity*32);
   forms.frustumCulled=false;
@@ -161,6 +161,14 @@ export function residents(group,s,width,depth) {
   group.add(forms);
   const shadows=new T.InstancedMesh(new T.CircleGeometry(1,12).rotateX(-Math.PI/2),
     new T.MeshBasicMaterial({color:0x151423,transparent:true,opacity:.27,depthWrite:false}),capacity);
+  const shade=document.createElement('canvas');
+  shade.width=shade.height=96;
+  const pen=shade.getContext('2d'),g=pen.createRadialGradient(48,48,1,48,48,48);
+  for(const [p,c] of [[0,'#ffffff'],[.3,'#ffffffb0'],[.72,'#ffffff31'],[1,'#ffffff00']])g.addColorStop(p,c);
+  pen.fillStyle=g;pen.fillRect(0,0,96,96);
+  shadows.material.map=new T.CanvasTexture(shade);
+  shadows.material.opacity=.79;
+  shadows.renderOrder=2;
   shadows.frustumCulled=false;
   group.add(shadows);
   const cloth=[0x903d32,0x354651,0xd39844,0x455448,0x292b37,0x9b7c65,0x738a97,0x5d4558];
@@ -170,7 +178,7 @@ export function residents(group,s,width,depth) {
   const color=new T.Color(), play=depth/2+20;
   const origin=depth/2+40, scale=Math.min(1,(58-origin)/10.75);
   const wet=s.rain && s.season!==2;
-  const props=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),64);
+  const props=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),112);
   props.frustumCulled=false;
   props.setColorAt(0,new T.Color(0xffffff));
   group.add(props);
@@ -208,13 +216,39 @@ export function residents(group,s,width,depth) {
     index++;
   }
   function person(i,x,y,z,yaw,scale,phase,child=false,kick=0,walking=1,action='') {
+    const hero=action==='player';
+    const player=group.userData.cast?.player;
+    if(!hero&&player&&group.userData.cast.inCamera(x,z,.58))return;
+    if(!hero&&player&&Math.abs(player.y-y)<1.2){
+      const dx=x-player.x,dz=z-player.z,dist=Math.hypot(dx,dz);
+      if(dist<1.46){
+        // Keep a consistent passing side for the whole approach.
+        const side=(i%2?1:-1)*.84*(1-T.MathUtils.smoothstep(dist,.38,1.46));
+        if(Math.abs(Math.cos(yaw))>.7)x+=side;
+        else z+=side;
+        const sep=Math.hypot(x-player.x,z-player.z);
+        if(sep<.65){
+          x=player.x+(x-player.x)*.65/Math.max(.001,sep);
+          z=player.z+(z-player.z)*.65/Math.max(.001,sep);
+        }
+      }
+    }
     const stride=Math.sin(phase)*walking,lift=Math.abs(Math.cos(phase))*walking;
     const cover=wet && !child && !action && i%3!==0;
     const shirt=child?[0xdd5242,0xf6c02f,0x497dbf,0xca4565,0x248278][i-count]:cloth[(i*3)%8];
     const pants=i%2?0x22334b:0x343338, face=skin[i%4];
     root.makeRotationY(yaw).setPosition(x,y+.028*scale*lift,z);
     root.scale(pose.scale.setScalar(scale));
-    shadows.setMatrixAt(actors++,local.makeScale(.31*scale,1,.47*scale).setPosition(x,y+.008,z));
+    shadows.setMatrixAt(actors++,local.makeScale(.45*scale,1,.42*scale).setPosition(x,y+.015,z));
+    const cast=group.userData.cast;
+    if(!child && cast?.actor(i,x,y,z,yaw,scale,hero?phase:phase/(2*Math.PI),walking,hero)){
+      if(cover)umbrella(i);
+      if(action==='bag'){
+        box(-.308,.604,.04,.235,.313,.32,0xc09760);
+        for(const zOff of [-.066,.12])box(-.308,.805,zOff,.014,.194,.015,0x927966);
+      }
+      return;
+    }
     const heavy=s.season===2;
     part(0,1.18,0,heavy?.265:.227,.365,heavy?.181:.148,shirt);
     part(0,1.39,.015,.254,.142,.144,shirt);
@@ -403,6 +437,11 @@ export function residents(group,s,width,depth) {
 
   return (time,minutes=s.minutes,entry,storeyHeight=s.height)=>{
     index=umbrellas=actors=objects=0;
+    const player=group.userData.cast?.player;
+    if(player && player.arm>.76){
+      const {x,y,z,yaw,stride,running,speed}=player;
+      person(count+55,x,y,z,yaw,1,stride/(running?2.54:1.55),false,0,Math.min(1,speed*3),'player');
+    }
     for(let i=0;i<count;i++){
       const side=i%2?1:-1, direction=i%4<2?1:-1;
       const speed=1.02+((i*13)%7)*.09;
@@ -414,6 +453,21 @@ export function residents(group,s,width,depth) {
         lerp(z,depth/2+12.42,1-smoothstep(Math.min(Math.abs(x),Math.abs(x-33)),3,6)):z;
       person(i,x,.135,pavement,direction*Math.PI/2,.89+(i%6)*.035,distance*4.55+i,
         false,0,1,s.district===0 && i%7===0?'bag':'');
+    }
+    if(s.district===2){
+      // A pair of uninterrupted pedestrian lanes along the promenade.
+      for(let k=0;k<(mobile?7:13);k++){
+        const d=k%2?-1:1, dist=time*(.87+(k%4)*.123);
+        const x=d*((dist+19.73*k+114)%228-114);
+        person(count+27+k,x,.014,-25.5+d*.776,d*Math.PI/2,.917+(k%5)*.032,dist*4.32+k);
+      }
+    }else if(s.district===1){
+      for(let k=0;k<(mobile?3:6);k++){
+        const dir=k%2?-1:1,dist=time*(1.11+(k%3)*.131);
+        const x=dir*((dist+k*13.82+38)%76-38);
+        const z=depth/2+25.8+dir*.42;
+        person(count+27+k,x,.014,z,dir*Math.PI/2,.92+(k%4)*.041,dist*4.31+k);
+      }
     }
     // Two children trade a ball, three follow a loop around the sandpit.
     const ball=Math.sin(time*1.78);
@@ -437,6 +491,7 @@ export function residents(group,s,width,depth) {
       else stats.commuters=0;
     }
     stats.umbrellas=umbrellas;
+    group.userData.cast?.end();
     forms.count=index;shadows.count=actors;props.count=objects;
     forms.instanceMatrix.needsUpdate=shadows.instanceMatrix.needsUpdate=true;
     forms.instanceColor.needsUpdate=true;

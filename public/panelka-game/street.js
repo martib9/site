@@ -96,7 +96,7 @@ function batch() {
   return {box, quad, finish};
 }
 
-export function street(s, width, depth) {
+export function street(s, width, depth, previousTraffic) {
   const group = new THREE.Group();
   const center = depth/2 + 8;
   const winter=s.season===2,wet=s.rain&&!winter;
@@ -185,10 +185,10 @@ export function street(s, width, depth) {
   const sodium = pool(0xffb76b,.51,blocks);
   const pavementLight=pool(0xffbc75,.27,blocks);
   for (let k=0; k<blocks; k++) {
-    // Finish curbs at the intersection approaches (±142.5 m). Asphalt
+    // Finish curbs at the intersection approaches (±210 m). Asphalt
     // continues to ±270 m, overlapping both entrances to the road network.
-    const span=285/blocks,x=lampX(k);
-    paving.setMatrixAt(k,matrix.makeScale(span/24,1,1).setPosition((k+.5)*span-142.5,0,center));
+    const span=420/blocks,x=lampX(k);
+    paving.setMatrixAt(k,matrix.makeScale(span/24,1,1).setPosition((k+.5)*span-210,0,center));
     matrix.makeTranslation(x,0,center);
     lamps.setMatrixAt(k,matrix);
     lampPosts.setMatrixAt(k,matrix);
@@ -197,7 +197,7 @@ export function street(s, width, depth) {
   }
 
   if(s.night){
-    const glowMaterial=new THREE.SpriteMaterial({map:mask,color:0xffb661,opacity:.43,
+    const glowMaterial=new THREE.SpriteMaterial({map:mask,color:0xffb661,opacity:.19,
       transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
     for(let k=0;k<blocks;k++){
       const halo=new THREE.Sprite(glowMaterial);
@@ -208,7 +208,8 @@ export function street(s, width, depth) {
   }
 
   const perLane = 12, count = 2*perLane;
-  const simulation=lanes(s,width);
+  const simulation=previousTraffic||lanes(s,width);
+  group.userData.simulation=simulation;
   const furniture=fixtures(group,s,center,simulation.court);
   const services=simulation.cars.filter(c=>c.kind).map(c=>service(group,s,center,c,mask));
   group.userData.traffic=simulation.cars;
@@ -221,7 +222,6 @@ export function street(s, width, depth) {
   const signals = repeat(lights(s.night||s.rain),luminous,count,true);
   const wheels = repeat(wheel(s.quality===1),lambert,count*4,true);
   const shadows = pool(0,.84,count,true);
-  const beams = pool(0xffdfb8,.43,count*2,true);
   const glints=repeat(new THREE.PlaneGeometry(1,1).rotateY(Math.PI/2),
     new THREE.MeshBasicMaterial({map:mask,color:0xffe6c6,transparent:true,opacity:.64,
       blending:THREE.AdditiveBlending,depthWrite:false}),count*2,true);
@@ -249,6 +249,7 @@ export function street(s, width, depth) {
     for(let i=0;i<4;i++)bays.push([side*(4.4+i*6.2),-depth/2-3.85]);
   }
   group.userData.parked=bays.length;
+  group.userData.walkWalls=bays.map(([x,z])=>({x,z,w:4.7,d:1.98,h:1.55}));
   const stationary=bodies.map(item=>repeat(item.geometry,paint,bays.length));
   stationary.forEach(mesh=>{mesh.count=0;mesh.castShadow=true;});
   const tyres=repeat(s.quality===1?wheel(true):wheels.geometry,lambert,bays.length*4);
@@ -278,15 +279,15 @@ export function street(s, width, depth) {
       tyres.setMatrixAt(4*i+j,matrix.multiplyMatrices(pose,local));
     }
   });
-  group.userData.tick = (seconds,nightFactor=Number(s.night),wetness=Number(wet)) => {
-    simulation.tick(seconds);
+  group.userData.tick = (seconds,nightFactor=Number(s.night),wetness=Number(wet),walker=null) => {
+    simulation.tick(seconds,walker,center);
+    group.userData.yielding=simulation.cars.filter(c=>c.yielding).length;
     furniture(seconds);
     sodium.material.opacity=.51*nightFactor;
     pavementLight.material.opacity=.27*nightFactor;
-    beams.material.opacity=.43*nightFactor;
     glints.material.opacity=.64*nightFactor;
     tails.material.opacity=.35*nightFactor*wetness;
-    for(const obj of [sodium,pavementLight,beams,glints,tails])obj.visible=obj.material.opacity>.01;
+    for(const obj of [sodium,pavementLight,glints,tails])obj.visible=obj.material.opacity>.01;
     asphaltMaterial.specular.setScalar(.006+.075*wetness);
     for(const c of simulation.cars){
       c.lift=s.district===0?(bump(c.x+axle)+bump(c.x-axle))*.5:0;
@@ -323,18 +324,17 @@ export function street(s, width, depth) {
         }
       }
       shadows.setMatrixAt(i,matrix.makeScale(c.kind?0:6.7,1,3.06).setPosition(x,.04,z));
-      if(beams) for(let j=0;j<2;j++) {
+      for(let j=0;j<2;j++) {
         local.makeScale(.72,.37,1).setPosition(2.297,.654,j*1.12-.56);
         glints.setMatrixAt(i*2+j,matrix.multiplyMatrices(car.matrix,local));
-        beams.setMatrixAt(i*2+j,matrix.makeScale(c.kind?0:6.9,1,1.85).setPosition(x+sign*4.31,.03,z+j*1.16-.58));
       }
       if(tails) tails.setMatrixAt(i,matrix.makeScale(c.kind?0:3,1,2).setPosition(x-sign*2.35,.03,z));
     }
     brakeLights.count=braking;
-    for(const mesh of [...bodies,signals,wheels,shadows,beams,glints,tails,brakeLights]) {
+    for(const mesh of [...bodies,signals,wheels,shadows,glints,tails,brakeLights]) {
       if(mesh) mesh.instanceMatrix.needsUpdate = true;
     }
   };
-  group.userData.tick(0);
+  if(!previousTraffic)group.userData.tick(0);
   return group;
 }

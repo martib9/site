@@ -12,13 +12,17 @@ function randomSource(seed) {
   return () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
 }
 
-function planting(s,width,depth,obstacles,onRoad) {
+function planting(s,width,depth,obstacles,onRoad,mapBlocked) {
   const rand=randomSource(992), trees=[];
   const keepClear=(x,z)=>obstacles.some(b=>Math.abs(x-b.x)<b.w/2+1.5 && Math.abs(z-b.z)<b.d/2+1.5);
   function plant(x,z,height,near=true){
     // Leave the plaza and the view from the playground to each entrance clear.
     if(x> -37 && x< -11 && z>depth/2+17 && z<depth/2+43)return;
-    if(keepClear(x,z) || onRoad?.(x,z))return;
+    if(s.district===2 && z< -23 && z> -44 && Math.abs(x)<140)return;
+    if(onRoad?.(x,z)||mapBlocked?.(x,z,1.3)||keepClear(x,z))return;
+    if(Math.abs(x)<65&&Math.abs(z-depth/2-16.1)<2.8)return;
+    if(Math.abs(x-32)<3.5&&z>depth/2+11&&z<depth/2+43)return;
+    if(Math.abs(x+25)<3&&z>depth/2+11&&z<depth/2+43)return;
     if(s.district===1 && Math.abs(x-width/2-12)<12 && z>depth/2-7 && z<depth/2+6)return;
     if(x>-36 && x<(s.district===3?104:55) && z>depth/2+33 && z<depth/2+54)return;
     if(near){
@@ -62,6 +66,24 @@ function planting(s,width,depth,obstacles,onRoad) {
       plant(x,z+(i%2?1:-1)*(3.9+rand()*2.9),6+rand()*8,false);
     }
   }
+  // Planted avenues and irregular groups break up the bare edges of
+  // the walking district. Keep the ring deck and all walkways unobstructed.
+  for(const sign of [-1,1]){
+    for(let i=0;i<32;i++){
+      const z=8*i-(s.district===0?102:169)+rand()*1.3;
+      plant(sign*(208+rand()*2),z,6+rand()*7,false);
+    }
+    for(let i=0;i<34;i++){
+      const x=sign*(148+rand()*53),z=rand()*122-54;
+      plant(x,z,6+rand()*7,false);
+    }
+  }
+  for(let i=0;i<530;i++){
+    const x=rand()*1100-550,z=rand()*1100-550;
+    if(Math.abs(x)<220&&Math.abs(z)<200)continue;
+    for(let j=0;j<3;j++)
+      plant(x+rand()*11-5,z+rand()*13-6,5+rand()*9,false);
+  }
   return {trees,localCount};
 }
 
@@ -71,12 +93,13 @@ function canopyMaterial(s,wind) {
   mat.customProgramCacheKey=()=> 'canopy-'+s.season;
   mat.onBeforeCompile=shader=>{
     shader.uniforms.wind=wind;
-    shader.vertexShader='attribute vec4 crown; uniform float wind;varying float alternate;\n'+shader.vertexShader
+    shader.vertexShader='attribute vec4 crown; uniform float wind;varying float alternate,treeDistance;\n'+shader.vertexShader
       .replace('#include <uv_vertex>',`
         #include <uv_vertex>
         vMapUv=crown.xy+uv*.489+.0055;
         alternate=crown.x;
         vec3 root=instanceMatrix[3].xyz;
+        treeDistance=length(cameraPosition.xz-root.xz);
         vec3 right=normalize(vec3(viewMatrix[0].x,0.,viewMatrix[2].x));
         vec3 front=vec3(-right.z,0.,right.x);
         float side=(uv.x-crown.w)*crown.z;
@@ -101,9 +124,13 @@ function canopyMaterial(s,wind) {
       `);
     shader.uniforms.snowDepth=weather.snowDepth;
     shader.uniforms.wetness=weather.wetness;
-    shader.fragmentShader='uniform float snowDepth,wetness; varying float alternate;\n'+shader.fragmentShader
+    shader.fragmentShader='uniform float snowDepth,wetness; varying float alternate,treeDistance;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         #include <map_fragment>
+        // Fade only the leaf card when the walking camera brushes past
+        // a crown. The solid trunk below stays visible and collidable.
+        float coverage=smoothstep(.35,2.1,treeDistance);
+        if(coverage<1. && coverage<fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837)))))discard;
         vec3 rgb=diffuseColor.rgb;
         float luma=dot(rgb,vec3(.29,.57,.14));
         // Recolour leaves on the second species without tinting pale bark.
@@ -183,7 +210,7 @@ function autumnLeaves(){
 }
 
 export function plantTrees(group,s,width,depth,wind) {
-  const {trees,localCount}=planting(s,width,depth,group.userData.obstacles||[],group.userData.onRoad);
+  const {trees,localCount}=planting(s,width,depth,group.userData.obstacles||[],group.userData.onRoad,group.userData.mapBlocked);
   const rand=randomSource(873);
   const crown=new T.InstancedBufferAttribute(new Float32Array(trees.length*4),4);
   const nearGeometry=new T.PlaneGeometry(1,1,s.quality===1?4:6,7);
@@ -215,7 +242,9 @@ export function plantTrees(group,s,width,depth,wind) {
       diffuseColor.rgb*=1.-.78*step(.67,grain)*step(.15,wrinkles);
     `);
   };
+  const walls=group.userData.walkWalls??=[];
   const trunks=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,8,5,true),bark,localCount);
+  const stems=new T.InstancedMesh(new T.CylinderGeometry(.56,1,1,5,1,true),bark,trees.length-localCount);
   const leaves=(s.season===1 || s.season===3) && new T.InstancedMesh(new T.PlaneGeometry(1,1),autumnLeaves(),localCount);
   if(s.season===3)leaves.material.color.set(0x9b816c);
   const m=new T.Matrix4(),tint=new T.Color();
@@ -231,11 +260,14 @@ export function plantTrees(group,s,width,depth,wind) {
     const light=.71+.34*rand();
     tint.setRGB(light*(s.season===1?.84+.43*rand():.86+.25*rand()),light,light*(.74+.28*rand()));
     mesh.setColorAt(index,tint);
-    if(!local)return;
-    shadows.setMatrixAt(i,m);
     const radius=h*(second?.026:.019);
-    trunks.setMatrixAt(i,m.makeScale(radius,h*.35,radius).setPosition(x,h*.175-.07,z));
-    trunks.setColorAt(i,tint.set(!second && s.season!==2?0xa9a59a:0x51483c));
+    if(Math.max(Math.abs(x),Math.abs(z))<512)
+      walls.push({x,z,w:radius*1.94,d:radius*1.94,h:h*.35,angle:0});
+    if(local)shadows.setMatrixAt(i,m);
+    const trunk=local?trunks:stems;
+    trunk.setMatrixAt(index,m.makeScale(radius,h*.35,radius).setPosition(x,h*.175-.07,z));
+    trunk.setColorAt(index,tint.set(!second && s.season!==2?0xa9a59a:0x51483c));
+    if(!local)return;
     if(leaves)leaves.setMatrixAt(i,m.makeRotationX(-Math.PI/2)
       .scale(new T.Vector3(h*.53,h*.42,1)).setPosition(x,-.025,z));
   });
@@ -244,7 +276,7 @@ export function plantTrees(group,s,width,depth,wind) {
   shadowGeometry.setAttribute('crown',nearCells);
   farGeometry.setAttribute('crown',new T.InstancedBufferAttribute(crown.array.subarray(localCount*4),4));
   near.receiveShadow=trunks.receiveShadow=true;
-  group.add(near,far,shadows,trunks);
+  group.add(near,far,shadows,trunks,stems);
   if(leaves)group.add(leaves);
   if(s.season!==2)meadow(group,s,width,depth,rand,wind);
 }
@@ -267,6 +299,8 @@ function meadow(group,s,width,depth,random,wind){
       x=(random()-.5)*64;
       z=depth/2+27+random()*2;
     }
+    if(s.district===2&&z< -22.66&&z> -28)continue;
+    if(s.district===1&&x> -32&&x< -10.45&&z>depth/2+22&&z<depth/2+31.75)continue;
     const h=.085+random()*.22;
     tint.setHSL((s.season===1?.097:.185)+random()*.055,.28+random()*.22,.24+random()*.16);
     for(let k=0;k<11;k++){

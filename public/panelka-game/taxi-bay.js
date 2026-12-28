@@ -40,7 +40,9 @@ export function taxiBay(group,s,origin,scale,box,traveller,stats){
   const car=new T.Matrix4(),local=new T.Matrix4(),m=new T.Matrix4();
   const mirror=new T.Matrix4().makeRotationY(Math.PI);
   const tint=new T.Color(),yellow=0xe7bd43;
+  const taxis=group.userData.taxis=Array.from({length:count},()=>({}));
   function place(i,x,y,z,yaw,distance){
+    Object.assign(taxis[i],{x,y,z,c:Math.cos(yaw),sn:Math.sin(yaw)});
     car.makeRotationY(yaw).setPosition(x,y,z);
     paint.setMatrixAt(i,car);
     trim.setMatrixAt(i,car);
@@ -74,8 +76,14 @@ export function taxiBay(group,s,origin,scale,box,traveller,stats){
     const dx=shift*(ease(i/64)-ease((i-1)/64));
     samples.push(samples[i-1]+Math.hypot(length/64,dx));
   }
+  let last=0,delay=0;
   return t=>{
-    const phase=t%28;
+    const walker=group.userData.cast?.player;
+    const car=taxis[0];
+    if(walker&&Math.abs(walker.x-car.x)<1.92&&Math.abs(walker.z-car.z)<3.46)
+      delay+=Math.min(.1,t-last);
+    last=t;
+    const phase=(t-delay)%28;
     const u=T.MathUtils.smoothstep(phase,0,7)-T.MathUtils.smoothstep(phase,21.5,28);
     const x=bayX-shift*(1-ease(u)),z=start+length*u;
     const yaw=Math.atan2(length,-6*shift*u*(1-u));

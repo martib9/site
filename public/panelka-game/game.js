@@ -30,6 +30,7 @@ const outputs = [...document.querySelectorAll('output[for]')];
 let draft = { ...defaults };
 let snapshot = null;
 let comparing = false;
+let walkOverride = null;
 const districts = [
   { title: 'Спальник', season: 0, night: false, rain: false },
   { title: 'ЦАО', season: 1, night: false, rain: false },
@@ -54,7 +55,9 @@ function display(key, value) {
 
 // These preferences belong to the viewer and stay independent of A/B.
 function send(state) {
-  scene.update({ ...state, quality: Number(byId('quality').value),
+  const view = walkOverride || state;
+  if (walkOverride) showWalkClock(view);
+  scene.update({ directWalk:false, ...view, quality: Number(byId('quality').value),
     sirens: byId('sirens').checked, reducedFlash: byId('reducedFlash').checked });
 }
 
@@ -63,28 +66,34 @@ function isNight(minutes) {
   return minutes < 360 || minutes >= 1200;
 }
 function clockTick() {
-  if (document.hidden || comparing || !draft.running || body.dataset.step !== 'builder') return;
-  draft.minutes = (draft.minutes + 1) % 1440;
-  draft.night = isNight(draft.minutes);
+  const current = walkOverride || draft;
+  if (document.hidden || walkSetup.open || !current.running) return;
+  if (!walkOverride && (comparing || body.dataset.step !== 'builder')) return;
+  current.minutes = (current.minutes + 1) % 1440;
+  current.night = isNight(current.minutes);
   // One four-minute day spans a year. Rain or snow gives way to dry air
   // two hours into each season. Manual weather edits stop this cycle.
-  if (draft.autoWeather && draft.minutes % 360 === 0) {
-    draft.season = (draft.season + 1) % 4;
-    draft.rain = true;
+  if (current.autoWeather && current.minutes % 360 === 0) {
+    current.season = (current.season + 1) % 4;
+    current.rain = true;
     render();
     return;
   }
-  if (draft.autoWeather && draft.minutes % 360 === 120) {
-    draft.rain = false;
+  if (current.autoWeather && current.minutes % 360 === 120) {
+    current.rain = false;
     render();
+    return;
+  }
+  if (walkOverride) {
+    send(current);
     return;
   }
   const input = byId('minutes');
-  input.value = draft.minutes;
-  input.style.setProperty('--pct', draft.minutes / 1439 * 100 + '%');
-  input.setAttribute('aria-valuetext', display('minutes',draft.minutes));
-  document.querySelector('output[for=minutes]').textContent = display('minutes',draft.minutes);
-  byId('night').checked = draft.night;
+  input.value = current.minutes;
+  input.style.setProperty('--pct', current.minutes / 1439 * 100 + '%');
+  input.setAttribute('aria-valuetext', display('minutes',current.minutes));
+  document.querySelector('output[for=minutes]').textContent = display('minutes',current.minutes);
+  byId('night').checked = current.night;
   send(draft);
 }
 function render() {
@@ -121,7 +130,7 @@ function render() {
   byId('compare').disabled = !snapshot;
   byId('compare').setAttribute('aria-pressed', comparing);
   byId('location').querySelector('span').textContent = districts[state.district].title;
-  const playing = !comparing && state.running && body.dataset.step === 'builder';
+  const playing = walkOverride ? walkOverride.running : !comparing && state.running && body.dataset.step === 'builder';
   byId('autoWeather').disabled = comparing;
   byId('autoWeather').setAttribute('aria-pressed',state.autoWeather);
   const clock = byId('running');
@@ -340,8 +349,156 @@ for (const area of document.querySelectorAll('[data-district]')) {
     show('builder');
   });
 }
+// Walking is a temporary view. Keep the two designs, clock, editor tab
+// and builder orbit intact, including when walking around saved variant A.
+const walkSetup = byId('walkSetup');
+const walkHud = byId('walkHud');
+const residents = [...document.querySelectorAll('[data-resident]')];
+let resident = 0;
+let walkOrigin;
+let hintTimer;
+function chooseResident(i) {
+  resident = i;
+  for (const card of residents) card.setAttribute('aria-pressed', Number(card.dataset.resident) === i);
+}
+function picker(source) {
+  walkOrigin = source;
+  const fromIntro = source === byId('walkIntro');
+  const current = comparing ? snapshot : draft;
+  byId('walkDistrict').disabled = !fromIntro;
+  if (!fromIntro) byId('walkDistrict').value = current.district;
+  walkSetup.showModal();
+  updatePortraits();
+  residents[resident].focus({preventScroll:true});
+}
+function updatePortraits() {
+  const season = walkOrigin === byId('walkIntro')
+    ? districts[Number(byId('walkDistrict').value)].season : (comparing ? snapshot : draft).season;
+  walkSetup.dataset.season = season;
+}
+function hints(visible,temporary=false) {
+  clearTimeout(hintTimer);
+  byId('walkHints').hidden = !visible;
+  byId('walkHints').classList.toggle('quick',temporary);
+  byId('walkHelp').setAttribute('aria-expanded',visible);
+  if (temporary) hintTimer = setTimeout(()=>hints(false),6500);
+}
+function beginWalk() {
+  const district = Number(byId('walkDistrict').value);
+  if (walkOrigin === byId('walkIntro')) {
+    const {season,night,rain} = districts[district];
+    const minutes = district === 0 ? 1150 : night ? 1320 : 900;
+    walkOverride = {...defaults,district,season,night,rain,minutes,directWalk:true,
+      type:[0,12,10,7][district],floors:[7,5,16,14][district],entrances:3,shop:true,open:2};
+  } else {
+    walkOverride = { ...(comparing ? snapshot : draft) };
+  }
+  walkSetup.close();
+  body.dataset.walk = 'true';
+  walkHud.hidden = false;
+  const destination = walkOverride.directWalk ? 'к началу прогулки' : 'к дому';
+  byId('walkHome').title = 'Вернуться ' + destination;
+  byId('walkHome').setAttribute('aria-label',byId('walkHome').title);
+  byId('walkHintMap').textContent = 'Нажмите на карту, чтобы вернуться ' + destination + '.';
+  byId('walkLocation').textContent = districts[district].title;
+  byId('city').setAttribute('aria-label','Прогулка по району');
+  byId('city').setAttribute('aria-describedby','walkHints');
+  render();
+  scene.setWalk(true,resident);
+  byId('city').focus({preventScroll:true});
+  hints(true,true);
+}
+function leaveWalk() {
+  hints(false);
+  weatherMenu(false);
+  walkHud.hidden = true;
+  delete body.dataset.walk;
+  scene.setWalk(false);
+  walkOverride = null;
+  byId('city').setAttribute('aria-label','Двор с жилым домом');
+  byId('city').setAttribute('aria-describedby','cameraHints');
+  render();
+  walkOrigin.focus({preventScroll:true});
+}
+const walkWeather = byId('walkWeather');
+const weatherButton = byId('walkWeatherButton');
+for (const option of byId('season').options) byId('walkSeason').append(option.cloneNode(true));
+function showWalkClock(view) {
+  const text = display('minutes',view.minutes);
+  byId('walkTime').textContent = text;
+  if (walkWeather.hidden) return;
+  byId('walkMinutes').value = view.minutes;
+  byId('walkMinutes').style.setProperty('--pct',view.minutes/1439*100+'%');
+  byId('walkMinutes').setAttribute('aria-valuetext',text);
+  byId('walkSeason').value = view.season;
+  byId('walkRain').checked = view.rain;
+  byId('walkAuto').checked = view.autoWeather;
+  byId('walkWeatherLabel').textContent = view.season===2?'Снег':'Дождь';
+  byId('walkPlay').textContent = view.running?'Пауза':'Пуск';
+  byId('walkPlay').setAttribute('aria-pressed',view.running);
+}
+function weatherMenu(open) {
+  walkWeather.hidden = !open;
+  weatherButton.setAttribute('aria-expanded',open);
+  if (open) {
+    hints(false);
+    showWalkClock(walkOverride);
+  }
+}
+weatherButton.addEventListener('click',()=>weatherMenu(walkWeather.hidden));
+byId('closeWalkWeather').addEventListener('click',()=>{
+  weatherMenu(false);
+  weatherButton.focus({preventScroll:true});
+});
+byId('walkPlay').addEventListener('click',()=>{
+  walkOverride.running = !walkOverride.running;
+  render();
+});
+byId('walkMinutes').addEventListener('input',e=>{
+  walkOverride.minutes = Number(e.target.value);
+  walkOverride.night = isNight(walkOverride.minutes);
+  walkOverride.autoWeather = walkOverride.running = false;
+  render();
+});
+byId('walkSeason').addEventListener('change',e=>{
+  walkOverride.season = Number(e.target.value);
+  walkOverride.autoWeather = false;
+  if (walkOverride.season === 2) walkOverride.rain = true;
+  render();
+});
+byId('walkRain').addEventListener('change',e=>{
+  walkOverride.rain = e.target.checked;
+  walkOverride.autoWeather = false;
+  render();
+});
+byId('walkAuto').addEventListener('change',e=>{
+  walkOverride.autoWeather = e.target.checked;
+  if (walkOverride.autoWeather) {
+    walkOverride.running = true;
+    walkOverride.rain = walkOverride.minutes % 360 < 120;
+  }
+  render();
+});
+for(const button of [byId('walk'),byId('walkIntro')]) button.addEventListener('click',()=>picker(button));
+for(const card of residents) card.addEventListener('click',()=>chooseResident(Number(card.dataset.resident)));
+byId('walkDistrict').addEventListener('change', updatePortraits);
+byId('cancelWalk').addEventListener('click',()=>walkSetup.close());
+byId('beginWalk').addEventListener('click',beginWalk);
+byId('leaveWalk').addEventListener('click',leaveWalk);
+byId('walkHome').addEventListener('click',()=>scene.respawn());
+byId('walkHelp').addEventListener('click',()=>hints(byId('walkHints').hidden));
+document.addEventListener('pointerdown', event => {
+  if (walkHud.hidden) return;
+  if (!byId('walkHelp').contains(event.target)) hints(false);
+  if (!walkWeather.contains(event.target) && !weatherButton.contains(event.target)) weatherMenu(false);
+}, true);
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') back();
+  if (event.key !== 'Escape' || walkSetup.open) return;
+  if (!walkWeather.hidden) {
+    weatherMenu(false);
+    weatherButton.focus({preventScroll:true});
+  } else if (!walkHud.hidden) leaveWalk();
+  else back();
 });
 new ResizeObserver(centreThumb).observe(rail);
 render();

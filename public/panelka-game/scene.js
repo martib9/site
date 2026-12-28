@@ -1,3 +1,8 @@
+import { headlamps } from './headlamps.js';
+import { createRoam } from './roam.js';
+import { linkStation, populate } from './cast.js';
+import { walkWorld } from './walk-world.js';
+import { practicalLights } from './practical.js';
 import { contactRays } from './rays.js';
 import { climate, weather } from './climate.js';
 import { streetCapture, reflections } from './lighting.js';
@@ -26,39 +31,52 @@ function remove(group) {
 
 // The river and street lie within a few centimetres of the same plane.
 // Reflect both strips in one render pass, including the moving Ring traffic.
-function puddles(depth, quality, river, wet){
-  const size=quality===3 ? 768 : 384;
+function puddles(depth, quality, river, wet, env){
+  const size=quality===3 ? 896 : 448;
   const shader=T.Reflector.ReflectorShader;
-  const vertices=[],indices=[];
-  function strip(z,w,d){
+  const vertices=[],indices=[],zones=[];
+  function strip(z,w,d,zone=0,x=0,y=0){
     const i=vertices.length/3;
-    vertices.push(-w/2,-z-d/2,0, w/2,-z-d/2,0, w/2,-z+d/2,0, -w/2,-z+d/2,0);
+    vertices.push(x-w/2,-z-d/2,y, x+w/2,-z-d/2,y, x+w/2,-z+d/2,y, x-w/2,-z+d/2,y);
+    zones.push(zone,zone,zone,zone);
     indices.push(i,i+1,i+2,i,i+2,i+3);
   }
-  if(wet)strip(depth*.5+8,540,7.56);
-  if(river)strip(-35.5,280,14.75);
+  if(wet){
+    const road=depth*.5+8;
+    strip(road,540,7.56);
+    for(const dir of [-1,1])strip(road+dir*5.01,420,1.99,2,0,.12);
+    const site=env.centreStation;
+    if(site)strip(site.z-site.depth*.5-3.36,18.3,6.6,2,site.x,.043);
+  }
+  if(river)strip(-35.5,280,14.75,1);
+  const a=env.waterTriangles||[];
+  for(let i=0;i<a.length;i+=2){
+    indices.push(vertices.length/3);zones.push(1);
+    vertices.push(a[i],-a[i+1],-.028);
+  }
   const surface=new T.BufferGeometry();
   surface.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  surface.setAttribute('zone',new T.Float32BufferAttribute(zones,1));
   surface.setIndex(indices);
   const mirror=new T.Reflector(surface,{
     textureWidth:size,textureHeight:size,multisample:0,
     shader:{
       ...shader,
       uniforms:{...shader.uniforms,time:{value:0},gust:weather.cloudCover},
-      vertexShader:'varying vec2 ground;\n'+shader.vertexShader.replace('vUv = textureMatrix','ground=position.xy; vUv = textureMatrix'),
-      fragmentShader:'varying vec2 ground; uniform float time,gust;\n'+shader.fragmentShader.replace(
+      vertexShader:'attribute float zone; varying float kind; varying vec2 ground;\n'+shader.vertexShader.replace('vUv = textureMatrix','kind=zone; ground=position.xy; vUv = textureMatrix'),
+      fragmentShader:'varying float kind; varying vec2 ground; uniform float time,gust;\n'+shader.fragmentShader.replace(
       'vec4 base = texture2DProj( tDiffuse, vUv );',`
       vec2 uv=vUv.xy/vUv.w;
-      bool river=ground.y>0.;
+      bool river=kind>.5 && kind<1.5;
       vec2 p=ground;
-      float grain=fract(sin(dot(floor(p*vec2(8.,47.)),vec2(12.9898,78.233)))*43758.54);
+      float grain=fract(sin(dot(floor(p*vec2(59.,208.)),vec2(12.9898,78.233)))*43758.54);
       float wave=sin(p.y*17.+sin(p.x*3.+time*1.6)+time)+.5*sin(p.y*43.-time*2.7+.86*p.x);
       float wetness=smoothstep(-.85,.78,sin(p.x*.91+p.y*.42)+cos(p.y*2.72+sin(p.x*.71)));
-      uv.y+=river?(.006+.009*gust)*(wave+grain-.5):.013*(grain-.5);
+      uv.y+=river?(.006+.009*gust)*(wave+grain-.5):.024*(grain-.5);
       uv.x+=river?(.0013+.0017*gust)*wave:0.;
-      vec4 base=texture2D(tDiffuse,uv);
+      vec4 base=texture2D(tDiffuse,clamp(uv,.001,.999));
       if(river)base.rgb*=vec3(.69,.85,.96);`).replace(
-        'blendOverlay( base.rgb, color ), 1.0','base.rgb, river?.66:.11+.27*wetness+.16*grain')
+        'blendOverlay( base.rgb, color ), 1.0','base.rgb, river?.68:kind>1.5?.046+.36*wetness+.136*grain:.075+.34*wetness+.14*grain')
     }
   });
   mirror.rotation.x=-Math.PI/2;
@@ -82,6 +100,10 @@ export function createScene(canvas) {
   const world=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.08,1200);
   const render=contactRays(renderer,camera);
   const capture=streetCapture(renderer,world);
+  const walk=createRoam(canvas,camera);
+  const lamps=practicalLights(world);
+  let headlights,physics,requestWalk=null,character=0,pose=null,shadowSpan=0;
+  let savedFit=true;
   const target=new T.Vector3(), sun=new T.DirectionalLight(), ambient=new T.HemisphereLight();
   world.add(sun,sun.target,ambient);
   const viewport=document.getElementById('viewport');
@@ -189,6 +211,10 @@ export function createScene(canvas) {
     box={w:rect.width,h:Math.max(80,bottom-top)};
     renderer.setPixelRatio(Math.min(devicePixelRatio,[0,1,1.5,2][state.quality],Math.sqrt([0,1050000,2400000,4800000][state.quality]/(w*h))));
     renderer.setSize(w,h,false);
+    if(walk.active){
+      camera.clearViewOffset();camera.aspect=w/h;
+      camera.updateProjectionMatrix();resize=false;return;
+    }
     camera.setViewOffset(w,h,(w-rect.left-rect.right)/2,(h-top-bottom)/2,w,h);
     if(autoFrame) fit();
     resize=false;
@@ -222,6 +248,9 @@ export function createScene(canvas) {
     base.position.y=-.26;
     if(surroundings){
       capture.invalidate();
+      // Keep yielding and wheel position intact through weather changes.
+      const traffic=walk.active&&!changed('preview','district','type','entrances')
+        ? road?.userData.simulation : null;
       remove(road);remove(city);remove(water);
       const haze=new T.Color(s.night?(s.district===2?0x1d385d:0x1c2a43):s.season===2?0xd4e1eb:s.rain?0x9faeb9:s.season===1?0xf1d3ac:0xc2d5e0);
       world.fog=new T.FogExp2(haze,(s.rain?.008:.005)*Math.min(1,63/width));
@@ -238,15 +267,26 @@ export function createScene(canvas) {
       sun.shadow.bias=-.00015;
       world.background=preview?studio:null;
       if(preview)world.fog=null;
-      road=preview?new T.Group():street(s,width,depth);
+      road=preview?new T.Group():street(s,width,depth,traffic);
       city=preview?new T.Group():district(s,width,depth);
       world.add(city,road);
+      if(!preview){
+        headlights=headlamps(road,city,s,depth);
+        populate(city,s);
+        linkStation(city,()=>{
+          capture.refresh();
+          renderer.shadowMap.needsUpdate=true;
+        });
+      }
       const river=s.district===2;
-      water=!preview && s.season!==2 && (s.rain||river) && s.quality>1 && gl.getExtension('EXT_color_buffer_float')
-        ? puddles(depth,s.quality,river,s.rain) : null;
+      const wet=s.rain||s.season===3;
+      water=!preview && s.season!==2 && (wet||river||city.userData.waterTriangles?.length) && s.quality>1
+        && (gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'))
+        ? puddles(depth,s.quality,river,wet,city.userData) : null;
       if(water)world.add(water);
     }
-    const span=Math.max(width*.72,height*.78,preview?32:51);
+    physics=null;
+    const span=shadowSpan=Math.max(width*.72,height*.78,preview?32:51);
     sun.target.position.set(0,height*.4,0);
     sun.position.set(-112,98,93).add(sun.target.position);
     Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,near:1,far:420});
@@ -254,6 +294,32 @@ export function createScene(canvas) {
     renderer.shadowMap.needsUpdate=true;
     state=s;
     if(framing)autoFrame=resize=true;
+    lamps.configure(s,city,block,road);
+  }
+  function shadows(insideWalk){
+    const span=insideWalk?35:shadowSpan;
+    Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
+    if(!insideWalk)sun.target.position.set(0,block.userData.height*.4,0);
+    sun.shadow.camera.updateProjectionMatrix();
+    renderer.shadowMap.needsUpdate=true;
+  }
+  function setWalk(enabled,who=0){
+    requestWalk=enabled?who:null;
+    pointers.clear();
+    if(!enabled&&walk.active){
+      walk.leave();
+      physics=pose=null;
+      resize=true;autoFrame=savedFit;
+      shadows(false);
+    }
+  }
+  function startWalk(){
+    savedFit=autoFrame;
+    character=requestWalk;requestWalk=null;
+    physics=walkWorld(state,city,block,road);
+    walk.enter({...physics.spawn,character,fromIntro:!!state.directWalk});
+    resize=true;
+    shadows(true);
   }
   const pointers=new Map();
   function edit(){autoFrame=false;place();}
@@ -275,11 +341,12 @@ export function createScene(canvas) {
     return b?Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY):0;
   };
   canvas.onpointerdown=e=>{
-    if(pointers.size>=2)return;
+    if(walk.active||pointers.size>=2)return;
     if(e.isTrusted)canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,e);
   };
   canvas.onpointermove=e=>{
+    if(walk.active)return;
     const old=pointers.get(e.pointerId);
     if(!old)return;
     const x=e.clientX-old.clientX,y=e.clientY-old.clientY,before=span();
@@ -290,8 +357,9 @@ export function createScene(canvas) {
   };
   canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
   window.addEventListener('blur',()=>pointers.clear());
-  canvas.onwheel=e=>{e.preventDefault();zoom(-Math.sign(e.deltaY)*.45);};
+  canvas.onwheel=e=>{e.preventDefault();if(!walk.active)zoom(-Math.sign(e.deltaY)*.45);};
   canvas.ondblclick=e=>{
+    if(walk.active)return;
     const ray=new T.Raycaster();
     ray.setFromCamera({x:e.clientX/canvas.clientWidth*2-1,y:1-2*e.clientY/canvas.clientHeight},camera);
     const hit=ray.intersectObject(block)[0]||ray.intersectObject(road)[0];
@@ -305,6 +373,7 @@ export function createScene(canvas) {
     }
   };
   canvas.onkeydown=e=>{
+    if(walk.active)return;
     const move={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key];
     if(move){e.preventDefault();(e.shiftKey?pan:orbit)(...move);}
     if(e.key==='Home')resetCamera();
@@ -318,10 +387,21 @@ export function createScene(canvas) {
     if(document.hidden||gl.isContextLost())return;
     if(!pending && !resize && now-last<(state?.quality===1?31:14))return;
     if(pending){update(pending);pending=null;}
+    if(requestWalk!=null && !preview)startWalk();
     if(resize)layout();
-    elapsed+=Math.min(.1,(now-last)/1000);
+    const dt=Math.max(.001,Math.min(.1,(now-last)/1000));
+    elapsed+=dt;
     last=now;
-    place();
+    if(walk.active){
+      if(!physics){physics=walkWorld(state,city,block,road);shadows(true);}
+      pose=walk.tick(dt,physics);
+      cameraDistance=pose.arm;
+      if(Math.hypot(sun.target.position.x-pose.x,sun.target.position.z-pose.z)>8||
+          Math.abs(sun.target.position.y-pose.y-3)>6){
+        sun.target.position.set(pose.x,pose.y+3,pose.z);
+        renderer.shadowMap.needsUpdate=true;
+      }
+    }else place();
     if(preview){
       if(autoFrame&&!reduced.matches&&!pointers.size){
         yaw+=state.quality===1?.005:.0025;
@@ -331,24 +411,28 @@ export function createScene(canvas) {
       if(climate(state,elapsed,sun,ambient,world.fog))renderer.shadowMap.needsUpdate=true;
       const {nightFactor,wetness,cloudCover}=climate.profile;
       if(water)water.material.uniforms.time.value=elapsed;
-      road.userData.tick(elapsed,nightFactor,wetness);
-      city.userData.tick(camera,elapsed,block.userData.height,climate.profile.minutes,block.userData.entry,state.height);
+      // Start on a clear pavement between the scheduled service calls.
+      road.userData.tick(elapsed+17.6,nightFactor,wetness,pose);
+      city.userData.cast.begin(camera,elapsed+17.6,pose,character);
+      city.userData.tick(camera,elapsed+17.6,block.userData.height,climate.profile.minutes,block.userData.entry,state.height);
+      headlights.tick(nightFactor,wetness,pose);
       world.fog.density=(.00375-.00035*nightFactor+.00255*cloudCover)*Math.min(1,70/cameraDistance);
     }
+    lamps.tick(camera,preview?0:climate.profile.nightFactor,pose,elapsed);
     capture.capture(state,block.userData.depth,water);
     renderer.info.reset();
-    const raySteps=render(world,sun,preview ? 0 : state.quality,climate.profile.nightFactor,climate.profile.cloudCover);
+    const raySteps=render(world,sun,preview ? 0 : state.quality,climate.profile.nightFactor,climate.profile.cloudCover,water&&state.district===2?elapsed:-1);
     if(profile){
       frames++;
       if(now-sample>=1000){fps=Math.round(frames*1000/(now-sample));sample=now;frames=0;}
       const car=road.userData.car;
       canvas.dataset.profile=JSON.stringify({fps,raySteps,quality:state.quality,calls:renderer.info.render.calls,
         triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,
-        ...climate.profile,...city.userData.mapStats,
+        ...climate.profile,...city.userData.mapStats,...walk.profile,...lamps.stats,...headlights?.stats,waterRays:water&&state.district===2&&raySteps?20:0,yielding:road.userData.yielding,
         traffic:road.userData.traffic?.filter(c=>c.kind).map(({kind,x,z,speed})=>({kind,x,z,speed})),
         sirens:state.sirens,reducedFlash:state.reducedFlash,...block.userData,neighbours:city.userData.neighbours,season:state.season,yaw,pitch,distance,cameraDistance,clearance,preview,district:state.district,zoomOutLimit,...city.userData.stats,parked:road.userData.parked,x:car?.position.x,angle:car?.userData.wheel.rotation.z,probe:!!reflections.probeReady.value,reflection:!!water});
     }
   }
   requestAnimationFrame(frame);
-  return {setPreview(value){preview=value;resetCamera();},update(s){pending={...s,preview,quality:s.quality||(mobile?1:3)};},resetCamera,zoom};
+  return {setWalk,respawn:()=>walk.reset(),setPreview(value){preview=value;resetCamera();},update(s){pending={...s,preview,quality:s.quality||(mobile?1:3)};},resetCamera,zoom};
 }

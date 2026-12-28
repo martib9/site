@@ -74,12 +74,13 @@ export function lanes(s,width){
   const response={kind:'response',sign:1,z:0,length:4.6};
   if(area===2)cars.push(response);
   const entrance=s.entrances%2?0:width/s.entrances*.5;
-  function sample(t){
+  function sample(time){
     const rush=area===2;
-    const emergency=wrap(t*12-51);
-    if(rush)Object.assign(response,{x:emergency,q:emergency,angle:0,distance:t*12,brake:false});
+    const emergencyTime=time-(response.delay||0),emergency=wrap(emergencyTime*12-51);
+    if(rush)Object.assign(response,{x:emergency,q:emergency,angle:0,distance:emergencyTime*12,brake:false});
     for(const row of rows){
       for(const car of row){
+        const t=time-(car.delay||0);
         const {slot,sign,kind}=car;
         let phase=sign>0?-17:-47;
         if(area===1&&sign<0)phase=-court-17-45;
@@ -111,7 +112,7 @@ export function lanes(s,width){
       row.sort((a,b)=>b.q-a.q);
       let lead;
       for(const car of row){
-        const {sign,kind,slot}=car;
+        const {sign,kind,slot}=car,t=time-(car.delay||0);
         if(lead){
           const limit=lead.p-(lead.length+car.length)/2-3;
           // Smooth minimum starts braking before the safety envelope.
@@ -143,12 +144,46 @@ export function lanes(s,width){
   }
   // Estimate instantaneous speed by sampling the same path one fixed step
   // earlier. Brake lights and doors don't depend on frame rate.
-  return {cars,court,tick(t){
+  let lastTime;
+  return {cars,court,tick(t,walker,streetZ=0){
+    // Slow the path clock rather than pinning the body after movement.
+    // The existing following-distance constraint then queues cars behind it,
+    // with doors, turning wheels and brakes all using the same actual pose.
+    const elapsed=t-(lastTime??t);
+    const dt=elapsed>0&&elapsed<=.11?elapsed:0;
+    lastTime=t;
+    for(const c of cars){
+      c.yielding=false;
+      if(walker&&dt){
+        const dz=walker.z-streetZ-c.z;
+        const ahead=(walker.x-c.x)*c.sign;
+        const stopAt=c.length/2+1.04;
+        const lateral=c.kind==='delivery'?4.4:c.kind?2.54:2.26;
+        if(ahead>0 && ahead<stopAt+10 && Math.abs(dz)<lateral){
+          const drive=step(ahead,stopAt,stopAt+10);
+          c.delay=(c.delay||0)+dt*(1-drive);
+          c.yielding=true;
+        }
+      }
+      if(!c.yielding&&c.delay)c.delay=Math.max(0,c.delay-.14*dt);
+    }
+    // A long wait must also stop the virtual clock of every follower.
+    // Otherwise its slot passes the stopped slot and reverses the sort
+    // order, even though its bumper never reached the crossing. Reserve
+    // at least 21 m between phases on the closed loop (45 - 3*8).
+    for(const row of rows){
+      let lead=row.at(-1);
+      for(const car of row){
+        car.delay=Math.max(car.delay||0,(lead.delay||0)-3);
+        lead=car;
+      }
+    }
     sample(t-.05);
     for(const c of cars)c.last=c.distance;
     sample(t);
     for(const c of cars){
-      c.speed=(c.distance-c.last)*20;
+      c.speed=dt && c.previous!=null ? (c.distance-c.previous)/dt : (c.distance-c.last)*20;
+      c.previous=c.distance;
       c.brake=c.speed<6.7;
     }
   }};
@@ -156,7 +191,7 @@ export function lanes(s,width){
 
 function van(kind){
   const bus=kind==='bus',plough=kind==='plough',ambulance=kind==='ambulance';
-  const {box,finish}=shell(),half=bus?4.5:2.79,w=bus?1.18:1.04;
+  const {box,quad,finish}=shell(),half=bus?4.5:2.79,w=bus?1.18:1.04;
   const trim=0x252932,glass=0x273c48;
   const base=bus?0x4898b1:plough?0xe37920:0xebece5;
   const stripe=ambulance?0xce3032:bus?0xd4e7e9:plough?0xffbd30:0x529057;
@@ -164,23 +199,68 @@ function van(kind){
   box(trim,0,.53,0,half*2,.46,w*1.52);
   // Separate bonnet, cargo body and cab. High side panels leave the
   // wheels and their body-coloured surrounds clear of the skirt.
-  const front=bus?half:half-.48;
-  box(base,(front-half)*.5,(h+.89)/2,0,front+half,h-.89,w*2);
-  if(!bus){
-    box(base,half-.23,1.05,0,.51,.5,2*w-.045);
-    for(let i=0;i<8;i++)box(glass,front+.45-i*.06,1.37+i*.125,0,.12,.166,2*w-.13);
+  const front=bus?half-.19:half-.71, sill=bus?1.31:1.33, crown=h-(bus?.27:.24);
+  box(base,0,1.015,0,2*half,.33,2*w);
+  box(base,(front-half)*.5,(h+1.18)*.5,0,front+half,h-1.18,w*2);
+  // A continuous raked windscreen with rolled corners and a roof brow.
+  const wind=(u,t,off=0)=>[half-.093+(front-half+.093)*t-.064*u*u*(1-t)+off,sill+t*(crown-sill),u*w];
+  for(let i=0;i<8;i++){
+    const u=i*.25-1,U=u+.25;
+    const ring=q=>[[half,1.18,q*w],wind(q,0),wind(q,.095),wind(q,.63),wind(q,.87),wind(q,.96),wind(q,1),[front+.07,h-.088,q*w],[front,h,q*w]];
+    const A=ring(u),B=ring(U);
+    for(let n=0;n<8;n++){
+      const c=[base,trim,glass,0x405969,0x577281,trim,base,0xf2eee6][n];
+      quad(c,B[n],A[n],A[n+1],B[n+1],0,1.05-.23*u*u);
+    }
+    quad(trim,wind(U,.12,.012),wind(u,.13,.012),wind(u,.15,.012),wind(U,.14,.012));
   }
-  box(0xe4e7e1,-.28,h+.012,0,2*half-.64,.046,w*1.93);
+  // Driver inset behind the windscreen tint, following the rake of the glass.
+  const head=bus?.486:.565;
+  for(let i=0;i<10;i++){
+    const pt=(j,k)=>wind(-.449+.112*k*Math.cos(j*Math.PI/5),head+.122*k*Math.sin(j*Math.PI/5),.016);
+    quad(i<4?0x1d2c35:0x514b49,pt(i,1),pt(i,.005),pt(i+1,.005),pt(i+1,1));
+  }
+  quad(0x1e2b34,wind(-.224,.156,.016),wind(-.674,.156,.016),wind(-.62,head-.117,.016),wind(-.28,head-.117,.016));
+  for(const d of [-1,1]){
+    const L=d<0?-1:.919,R=d<0?-.919:1;
+    quad(base,wind(R,0,.01),wind(L,0,.01),wind(L,1,.01),wind(R,1,.01));
+    const ps=[[front,1.18,d*w],[half,1.18,d*w],wind(d,0),wind(d,1)];
+    if(d<0)ps.reverse();
+    quad(base,...ps);
+    const top=[wind(d,1),[front+.07,h-.088,d*w],[front,h,d*w],[front,crown,d*w]];
+    if(d<0)top.reverse();
+    quad(base,...top);
+  }
+  box(0xe4e7e1,(front-half)*.5,h+.015,0,front+half-.15,.046,w*1.86);
   box(trim,-half-.016,1.53,0,.044,1.8,.029);
   box(0xecebe0,-half-.039,.78,0,.043,.15,.57);
-  for(let i=0;i<6;i++)box(trim,-half-.065,.78,(i-2.5)*.063,.017,.07,.032);
+  // Narrow, retroreflective digits drawn directly on the vehicle skin.
+  function digits(text,x,y,height,col){
+    const d=Math.sign(x),s=height/7;
+    const glyphs=['1110111','0010010','1011101','1011011','0111010','1101011','1101111','1010010','1111111','1111011'];
+    for(let i=0;i<text.length;i++)for(let j=0;j<7;j++){
+      if(glyphs[text[i]][j]==='0')continue;
+      const hor=j%3===0;
+      const z=5.1*(i-(text.length-1)/2)+(hor?0:j%3===1?-1.5:1.5);
+      const h=hor?.5:1.5,w=hor?2:.5,Y=hor?3-j:j<3?1.5:-1.5;
+      const point=(u,v)=>[x,y+(Y+h*v)*s,-d*(z+w*u)*s];
+      quad(col,point(-1,-1),point(1,-1),point(1,1),point(-1,1));
+    }
+  }
+  const fleet=bus?'0038077':ambulance?'0103199':plough?'2007077':'0165199';
+  digits(fleet,-half-.063,.78,.101,trim);
   for(const d of [-1,1]){
     box(glass,-half-.022,h-.69,.48*d,.028,.75,.78);
     box(trim,-half-.04,1.25,d*.134,.047,.046,.148);
   }
   box(0xe4e7e1,(front-half)*.5,h,0,front+half-.08,.09,w*1.93);
   box(trim,0,h+.08,0,1.43,.13,1.38);
-  if(bus)box(glass,half+.01,h-.79,0,.04,1.11,2*w-.15);
+  if(bus){
+    box(0xb9c4c6,-2.14,h+.16,0,2.52,.26,1.54);
+    for(let i=0;i<13;i++)box(trim,-3.17+i*.17,h+.294,0,.069,.015,1.17);
+    box(trim,front+.096,h-.146,0,.067,.228,1.87);
+    digits('38',front+.134,h-.146,.174,0xffcb65);
+  }
   for(const side of [-1,1]){
     const z=side*w;
     box(base,0,.61,z*.96,a*2-1,.57,.14);
@@ -194,22 +274,47 @@ function van(kind){
       box(trim,d*a,.887,z,.966,.054,.03);
       for(const q of [-1,1])box(trim,d*a+.49*q,.627,z,.035,.561,.03);
     }
-    box(glass,front-.67,h-.78,z,1.15,1.02,.03);
-    box(0x69818a,front-.67,h-.64,z,1.15,.049,.036);
-    box(trim,front-.29,h-.78,z,.023,1.04,.04);
+    const sidePane=(c,y,Y,gap,offset)=>{
+      const x=t=>wind(side,t)[0]-gap;
+      const l=front-1.24+gap,Z=z+side*offset;
+      const ps=[[l,y,Z],[x((y-sill)/(crown-sill)),y,Z],[x((Y-sill)/(crown-sill)),Y,Z],[l,Y,Z]];
+      if(side<0)ps.reverse();
+      quad(c,...ps);
+    };
+    sidePane(trim,sill,crown,.05,.009);
+    sidePane(glass,sill+.053,crown-.043,.103,.012);
+    sidePane(0x425969,crown-.31,crown-.043,.103,.016);
+    box(trim,front-.29,(sill+crown)/2,z,.031,crown-sill,.04);
+    box(0xb1babc,front-1.12,1.269,z+.047*side,.172,.022,.03);
+    box(trim,0,.369,z,2*a-1,.084,.093);
+    for(const d of [-1,1]){
+      box(0xf89722,d*(half-.179),.564,z+.043*side,.129,.054,.03);
+      box(trim,d*a-.49,.297,z*.94,.052,.281,.224);
+      for(let j=0;j<8;j++){
+        const angle=j*Math.PI/8;
+        const arc=(t,R)=>[d*a+Math.cos(t)*R,.41+Math.sin(t)*R,z+side*.065];
+        const ps=[arc(angle,.50),arc(angle+Math.PI/8,.50),arc(angle+Math.PI/8,.444),arc(angle,.444)];
+        if(side<0)ps.reverse();
+        quad(trim,...ps);
+      }
+    }
     box(trim,front+.09,h-.72,z*1.12,.14,.29,.12);
     box(trim,front-.05,h-.58,z*1.07,.42,.045,.18);
     if(bus){
-      for(let j=0;j<5;j++){
-        const x=-3.65+j*1.31;
+      for(let j=0;j<6;j++){
+        if(j===4 && side===1)continue;
+        const x=-3.65+j*1.28;
         box(glass,x,2.1,z,1.245,1.29,.033);
-        box(0x6a868e,x,2.44,z,1.24,.043,.04);
+        box(0x446172,x,2.595,z,1.24,.306,.04);
+        box(trim,x,2.44,z,1.24,.027,.046);
+        box(trim,x-.604,2.13,z,.036,1.27,.048);
+        for(let l=-1;l<=1;l++)box(0x3e5161,x+l*.343,1.773,z,.257,.398,.041);
         box(trim,x+.29,2.595,z,.037,.31,.04);
         box(0x485b69,x,1.62,z,.961,.184,.043);
       }
       if(side===1){
-        box(trim,2.72,1.53,z,1.31,2.38,.05);
-        for(let i=0;i<3;i++)box(0xffbf32,2.72,.38+i*.19,z+.04,1.26,.045,.07);
+        box(trim,1.38,1.53,z,1.38,2.38,.051);
+        for(let i=0;i<3;i++)box(0xffbf32,1.38,.38+i*.19,z+.04,1.26,.045,.07);
       }
     }else if(ambulance){
       box(stripe,-.89,1.85,z,.84,.21,.03);
@@ -222,12 +327,21 @@ function van(kind){
       }
       if(plough)for(let i=0;i<4;i++)box(0xd88936,-1,1.34+i*.31,z,3.45,.059,.084);
     }
-    box(0xfff0cc,half+.023,.8,.69*side,.052,.18,.43);
+    box(trim,half+.023,.821,.69*side,.052,.235,.458);
+    box(0xbac7c8,half+.054,.829,.69*side,.017,.163,.409);
+    box(0xfff0cc,half+.069,.831,.627*side,.019,.119,.172);
+    box(0xe89733,half+.071,.833,.866*side,.025,.136,.049);
     box(0xd52a1c,-half-.025,.78,.74*side,.055,.35,.19);
+    box(0xffba39,-half-.061,.896,.74*side,.024,.062,.157);
+    box(0xffe6d9,-half-.061,.661,.74*side,.024,.054,.157);
     box(trim,side*half,.429,0,.128,.21,w*2);
+    box(0x636b70,side*(half+.064),.488,0,.024,.033,2*w-.12);
   }
   box(trim,half+.03,.92,0,.073,.53,.78);
   for(let j=0;j<4;j++)box(0x889096,half+.073,.74+j*.118,0,.021,.036,.71);
+  box(trim,half+.093,.606,0,.024,.159,.59);
+  box(0xe4e9e3,half+.12,.606,0,.035,.126,.54);
+  digits(fleet,half+.14,.606,.096,trim);
   if(plough){
     box(trim,half+.41,.43,0,.9,.16,.75);
     for(let i=-5;i<=5;i++){
@@ -304,7 +418,7 @@ export function service(group,s,center,c,mask){
       const plane=new T.Mesh(new T.PlaneGeometry(1,1),
         new T.MeshBasicMaterial({map:mask,color:tint,blending:T.AdditiveBlending,depthWrite:false,transparent:true}));
       if(!wall)plane.rotation.x=-Math.PI/2;
-      plane.scale.set(wall?9:11,wall?5:6,1);
+      plane.scale.set(wall?7:9,wall?4:5,1);
       group.add(plane);projections.push(plane);
     }
   }
@@ -325,7 +439,7 @@ export function service(group,s,center,c,mask){
     if(doors){
       open=c.speed<.05?step(c.q,10,16)*(1-step(c.q,33,39))+
         step(stop(c.q,0,29,235),43,49)*(1-step(stop(c.q,0,29,235),66,72)):0;
-      for(let j=0;j<2;j++)doors.setMatrixAt(j,m.makeTranslation(2.72+(j?1:-1)*(.329+.62*open),1.53,w+.087));
+      for(let j=0;j<2;j++)doors.setMatrixAt(j,m.makeTranslation(1.38+(j?1:-1)*(.329+.62*open),1.53,w+.087));
       doors.instanceMatrix.needsUpdate=true;
       rig.userData.doorOpen=open;
     }
@@ -355,7 +469,7 @@ export function service(group,s,center,c,mask){
       plane.material.color.set(tint);
       if(small)plane.material.color.lerp(shade.set(red),1-pulse);
       const power=small?.83:pulse;
-      plane.material.opacity=(j?.55:.41+wet*.23)*(.36+.64*night)*power;
+      plane.material.opacity=(j?.17:.21+wet*.12)*(.24+.76*night)*power;
       plane.visible=Math.abs(x)<(j?s.entrances*7:250);
     }
     if(k!=='plough')siren(s.sirens&&c.speed>.1,x,t,small);

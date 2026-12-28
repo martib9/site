@@ -463,3 +463,200 @@ footer button { background: #ffffff12; font-size: 14px }
   #autoWeather { min-height: 32px; font-size: 13px }
   #yard .toggles label { gap: 6px }
 }
+
+/* Street exploration */
+.intro-actions { display: flex; gap: 12px }
+#walkIntro { background: #fff7e9; color: var(--ink) }
+#walk, #walkIntro, #beginWalk { gap: 8px }
+#walk { color: var(--ink); background: var(--accent); margin-left: 3px; width: auto; padding: 0 11px }
+#walk svg, #walkIntro svg { stroke-width: 2.2 }
+.flat #walk, .flat #walkIntro { display: none }
+#walkSetup {
+  color-scheme: light;
+  width: min(420px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: clamp(16px,4vw,25px);
+  border: none;
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 20px 82px #0006;
+  overscroll-behavior: contain;
+}
+#walkSetup::backdrop { background: #0e101583; backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px) }
+#walkSetup :focus-visible { outline: 3px solid #91411b; outline-offset: 1px }
+.walk-heading, .walk-area { display: flex; align-items: center; justify-content: space-between }
+.walk-heading { margin: -4px 0 16px }
+.walk-heading h2 { font: 900 34px/1 system-ui,sans-serif; margin: 0; letter-spacing: -.038em }
+#cancelWalk { width: 44px; margin-right: -6px }
+.walk-area, #residentLabel { font-size: 15px; font-weight: 650 }
+#walkDistrict { background: #1b18110d; border: 1px solid #28251c48; width: 57%; font-weight: 700 }
+#walkDistrict:disabled { opacity: 1; background: none; border: 0; appearance: none; -webkit-appearance: none; text-align: right; text-align-last: right; padding-right: 0 }
+#walkDistrict option { background: #f6f1e8 }
+#residentLabel { margin: 20px 0 9px }
+.residents { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px }
+[data-resident] { flex-direction: column; background: #f7f3ea; padding-bottom: 12px; overflow: hidden; position: relative; border-radius: 13px }
+[data-resident]::after {
+  content: ''; position: absolute; inset: 0;
+  border-radius: inherit; border: 3px solid transparent;
+}
+[data-resident][aria-pressed=true]::after { border-color: var(--orange) }
+[data-resident][aria-pressed=true]::before {
+  content: '✓'; position: absolute; z-index: 1; top: 10px; left: 10px;
+  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; font-weight: 800; background: var(--orange);
+}
+.portrait {
+  display: block; width: 100%; aspect-ratio: 1/1; max-height: 30dvh;
+  background-color: #d3ccbf;
+  background-image: url("resident-portraits.webp"), radial-gradient(ellipse at 38% 30%, #fff8, transparent 80%);
+  background-repeat: no-repeat;
+  background-size: 200% auto, cover;
+  background-position: left top;
+}
+[data-resident="1"] .portrait { background-position: right top, left top }
+#walkSetup[data-season="0"] .portrait { background-color: #b6c3a7 }
+#walkSetup[data-season="1"] .portrait { background-color: #dabc90 }
+#walkSetup[data-season="2"] .portrait { background-color: #b6c8d2 }
+#walkSetup[data-season="3"] .portrait { background-color: #bccebb }
+#beginWalk { width: 100%; margin-top: 20px; font-size: 18px }
+body[data-walk] #intro, body[data-walk] header, body[data-walk] main,
+body[data-walk] .camera, body[data-walk] #status { display: none }
+body[data-walk] #viewport { inset: 0 }
+#walkHud {
+  position: fixed; inset: 0; pointer-events: none;
+  --wl: max(20px,env(safe-area-inset-left));
+  --wr: max(20px,env(safe-area-inset-right));
+  --wt: max(18px,env(safe-area-inset-top));
+  --wb: max(34px,env(safe-area-inset-bottom) + 32px);
+  --diam: 148px;
+}
+#walkHud > * { position: absolute }
+#walkHud button, #walkStick { pointer-events: auto }
+#walkHud .glass { background: #13161be3 }
+.walk-top { top: var(--wt); left: var(--wl); display: flex; align-items: center; padding: 4px; border-radius: 15px }
+#leaveWalk { padding: 0 12px 0 7px; font-size: 15px }
+.walk-place { display: grid; gap: 2px; padding: 0 12px; font-size: 14px; border-left: 1px solid #fff3 }
+#walkTime { color: #ffb594; font-size: 12px; font-variant-numeric: tabular-nums }
+#walkHome {
+  top: var(--wt); right: var(--wr); width: var(--diam); height: var(--diam); border-radius: 50%;
+  border: 4px solid #16191ddd; outline-offset: 3px; box-shadow: 0 3px 20px #0004; background: #333;
+}
+#walkMap { width: 100%; height: 100%; border-radius: 50%; display: block }
+#walkHome span {
+  position: absolute; top: calc(100% - 13px); background: #13161bf5; min-width: 75px;
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 9px; border-radius: 24px;
+  font-size: 13px; font-variant-numeric: tabular-nums;
+}
+#walkHome svg { width: 15px; height: 15px; color: var(--tint) }
+#walkHelp { left: var(--wl); bottom: var(--wb); width: 46px; border-radius: 50% }
+#walkRun { bottom: var(--wb); left: calc(var(--wl) + 56px); padding: 0 16px; border-radius: 26px }
+#walkRun[aria-pressed=true] { color: #201918; background: var(--accent) }
+#walkHints {
+  bottom: calc(var(--wb) + 56px); left: var(--wl); width: min(322px, 100vw - var(--wl) - var(--wr));
+  padding: 13px 15px; font-size: 14px; line-height: 1.4;
+}
+#walkHints span + span:last-child { display: block; margin-top: 5px; color: #ffb694 }
+#walkStick {
+  display: none; width: 122px; aspect-ratio: 1; border-radius: 50%; bottom: var(--wb); left: var(--wl);
+  touch-action: none; background: #0b111c66; border: 1px solid #fff6;
+  box-shadow: inset 0 0 0 7px #12151b35, 0 2px 18px #13171a29;
+}
+#walkStick div { width: 44%; aspect-ratio: 1; pointer-events: none; border: 2px solid #fffc; background: #fff5; border-radius: 50%; box-shadow: 0 2px 8px #0002 }
+#walkStick.moving div { background: #ff7145ed }
+body[data-walk] .credits {
+  top: auto; left: auto; right: max(10px,env(safe-area-inset-right));
+  bottom: max(4px,env(safe-area-inset-bottom));
+}
+@media (min-width:900px) and (min-height:571px) {
+  html:not(.flat) #status { left: 334px; max-width: calc(100vw - 730px) }
+}
+@media (max-width:899px), (max-height:570px) {
+  #walkHud { --wl:max(12px,env(safe-area-inset-left)); --wr:max(12px,env(safe-area-inset-right)); --wt:max(12px,env(safe-area-inset-top)); --diam:104px }
+  .walk-top { padding: 1px }
+  #leaveWalk { padding-right: 7px; font-size: 14px; gap: 5px }
+  .walk-place { font-size: 13px; padding-inline: 8px }
+  html:not(.flat) #status { left: 10px; bottom: calc(325px + var(--pad)); max-width: min(340px,100vw - 20px) }
+}
+@media (max-width:539px) {
+  .intro-actions { width: 100%; max-width: 480px; gap: 8px }
+  .intro-actions .primary { padding: .6em .38em; font-size: 17px }
+  #walk { min-width: 86px; padding-inline: 7px; font-size: 14px; gap: 5px }
+}
+@media (max-width:365px) {
+  #walkHud { --diam:88px }
+  .walk-place { font-size: 12px }
+}
+@media (max-height:570px) and (min-width:540px) {
+  .intro-actions .primary { font-size: 16px; padding: 10px 20px }
+  #walkHud { --diam:90px }
+  html:not(.flat) #status { left: var(--left); bottom: calc(62px + var(--pad)); max-width: none }
+  #walkSetup { padding: 14px 18px; width: min(92vw,548px) }
+  #walkSetup[open] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; align-items: center }
+  .walk-heading { grid-column: 1/-1; margin: 0; grid-row: 1 }
+  .walk-heading h2 { font-size: 28px }
+  .walk-area { grid-area: 2/1/4/2 }
+  #walkDistrict { width: 67% }
+  #residentLabel { grid-row: 2; grid-column: 2; margin: 0 }
+  .residents { grid-row: 3/5; grid-column: 2 }
+  #beginWalk { grid-row: 4; grid-column: 1; margin: 0; font-size: 16px; min-height: 42px }
+  [data-resident] { font-size: 13px; gap: 5px; padding-bottom: 8px }
+}
+@media (max-height:570px) and (min-width:540px) and (max-width:649px) {
+  #walk span { display: none }
+  #walk { padding-inline: 8px }
+  .camera button { width: 38px }
+}
+@media (pointer:coarse), (any-pointer:coarse) {
+  #walkStick { display: grid; place-items: center }
+  #walkRun { left: auto; right: calc(var(--wr) + 12px); bottom: calc(var(--wb) + 12px); border-radius: 50%; flex-direction: column; gap: 2px; width: 74px; height: 74px; padding: 0; font-size: 14px }
+  #walkRun svg { width: 28px; height: 28px }
+  #walkHelp { left: var(--wl); top: calc(var(--wt) + 56px); bottom: auto; width: 40px; min-height: 40px }
+  #walkHints { bottom: auto; top: calc(var(--wt) + var(--diam) + 22px); font-size: 13px }
+}
+@media (pointer:coarse) and (max-height:570px) {
+  #walkStick { width: 100px }
+  #walkHints { left: calc(var(--wl) + 54px); top: calc(var(--wt) + 58px); width: min(350px,100vw - 216px); padding: 9px 12px }
+}
+@media (hover:hover) {
+  #walkIntro:hover { background: #f8d7b6 }
+  #walk:hover { background: #ff936e }
+  #walkSetup button:not(.primary):hover { background: #fff }
+}
+#walkHints .tip { display: none }
+@media (pointer:coarse) {
+  #walkHints.quick { top: calc(var(--wt) + 54px); left: calc(var(--wl) + 45px); width: auto; padding: 8px 11px; font-size: 12px }
+  #walkHints.quick .tip { display: block }
+  #walkHints.quick span:not(.tip) { display: none }
+}
+#walkWeatherButton { padding: 0 4px 0 0; gap: 0; text-align: left; font-weight: 500 }
+#walkWeatherButton svg { width: 16px; height: 16px }
+#walkWeatherButton[aria-expanded=true] svg { transform: rotate(180deg) }
+#walkWeatherButton .walk-place { padding-right: 4px }
+#walkWeather {
+  z-index: 1;
+  pointer-events: auto;
+  left: var(--wl);
+  top: calc(var(--wt) + 60px);
+  width: min(292px,100vw - var(--wl) - var(--wr));
+  padding: 4px 14px 12px;
+  font-size: 15px;
+}
+#walkWeather .line { min-height: 44px; gap: 12px }
+#walkWeather label { display: flex; align-items: center; gap: 8px }
+#walkWeather small { color: #e8c2ad }
+#walkSeason { width: 48%; height: 38px }
+#walkMinutes { min-width: 0 }
+#walkPlay { min-width: 62px; min-height: 36px; background: #ffffff19; color: var(--tint) }
+#walkPlay[aria-pressed=true] { background: var(--accent); color: var(--ink) }
+#closeWalkWeather { width: 42px; margin-right: -9px }
+@media (max-width:415px) {
+  #walkWeather { top: calc(var(--wt) + var(--diam) + 22px) }
+}
+@media (max-height:570px) and (min-width:540px) {
+  #walkWeather { left: 50%; transform: translateX(-50%); top: calc(var(--wt) + 52px); padding: 2px 12px 8px; width: min(286px,100vw - 268px) }
+  #walkWeather .line { min-height: 38px }
+  #closeWalkWeather { min-height: 32px }
+}
+[data-step=intro] #walkHome svg:first-child, [data-step=builder] #walkHome svg:nth-child(2) { display:none }

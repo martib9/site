@@ -1,3 +1,4 @@
+import { dressed } from './joinery.js';
 import { weather } from './climate.js';
 import { stonework } from './surfaces.js';
 import { reflections, probeGLSL } from './lighting.js';
@@ -57,9 +58,11 @@ function workshop(group,s,obstacle){
     for(const {kind,matrices,colors,glow} of batches.values()){
       const material=glow?new T.MeshBasicMaterial():new T.MeshLambertMaterial();
       if(!glow)stonework(material,s.rain && s.season!==2,s.district===1);
+      if(!glow&&kind==='block')dressed(material,s.quality===1,s.district===1);
       const mesh=new T.InstancedMesh(generators[kind](),material,colors.length/3);
       mesh.instanceMatrix.array.set(matrices);
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3);
+      mesh.receiveShadow=!glow;
       group.add(mesh);
     }
   }
@@ -67,7 +70,7 @@ function workshop(group,s,obstacle){
     snow:s.season===2?0xd4e0ea:null,economy:s.quality===1};
 }
 
-function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
+function centralMoscow({group,obstacle,wall,shape,block,column,beam,night,snow,economy}){
   const red=0x9b4838,cream=0xecd9b1,green=snow||0x25574c,brass=0xc5994b;
   block(0,-.038,-88,220,.065,87,snow||0xa49d90);
   for(let i=-11;i<=11;i++)block(i*10,.001,-88,.12,.02,87,0x776e60);
@@ -100,7 +103,24 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
       const a=face*Math.PI*.5;
       const place=(dx,y,d)=>[x+k*(Math.sin(a)*d+Math.cos(a)*dx),y*k,z+k*(Math.cos(a)*d-Math.sin(a)*dx)];
       const detail=(dx,y,d,w,h,b,c,lit=false)=>block(...place(dx,y,d),w*k,h*k,b*k,c,lit,a);
-      detail(0,5,7.03,4.7,10,.2,0x29211c);
+      detail(0,4.52,7.03,4.7,9.04,.2,0x29211c);
+      // Recessed, iron-bound timber gates beneath a radial stone surround.
+      for(let j=-5;j<=5;j++){
+        const dx=j*.41,h=6.9+Math.sqrt(5.2-dx*dx);
+        detail(dx,h/2,7.15,.39,h,.09,j%2?0x513b2c:0x493225);
+      }
+      for(const y of [.6,2.1,4.8,6.6])detail(0,y,7.24,4.62,.159,.117,0x2b2a25);
+      detail(0,4.53,7.22,.136,9.03,.22,0x292428);
+      for(let j=0;j<20;j++){
+        const p=j*Math.PI/20,q=(j+1)*Math.PI/20;
+        beam(place(2.42*Math.cos(p),6.95+2.42*Math.sin(p),7.29),
+          place(2.42*Math.cos(q),6.95+2.42*Math.sin(q),7.29),.23*k,cream);
+      }
+      for(const hand of [-1,1]){
+        detail(hand*2.39,.83,7.21,.86,1.66,.59,0x887468);
+        detail(hand*2.39,6.89,7.23,.83,.44,.74,cream);
+        detail(hand*3.71,4.33,7.15,.68,1.82,.33,0x30271d);
+      }
       for(const side of [-1,1]){
         detail(side*5.25,10,7.08,.88,20,.62,0x864030);
         detail(side*4.85,23,6.09,.7,7,.6,cream);
@@ -164,6 +184,8 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
     if(!i)return;
     const [x0,z0]=walls[i-1],len=Math.hypot(x-x0,z-z0);
     const yaw=-Math.atan2(z-z0,x-x0);
+    wall((x+x0)/2,(z+z0)/2,len+.8,3.8,11,yaw);
+    if(i<=7)wall(x,z,11.3,11.3,31);
     block((x+x0)/2,4.7,(z+z0)/2,len+.8,9.4,3.8,red,false,yaw);
     block((x+x0)/2,9.42,(z+z0)/2,len+.8,.47,4.1,snow||0x763a27,false,yaw);
     const n=Math.ceil(len/2.5);
@@ -188,6 +210,7 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
     block(x,y+r*3.5,z,1.36,.15,.13,brass,night);
   }
   for(const [x,z] of [[-36,-188],[28,-220],[76,-169]]){
+    wall(x,z,25,27,42);
     block(x,10.7,z,24,21.4,26,cream);
     block(x,21.35,z,25,.89,27,snow||0x647774);
     for(let j=-2;j<=2;j++){
@@ -197,6 +220,7 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
     dome(x,25,z,4.65);
     for(const a of [-7,7])for(const b of [-8,8])dome(x+a,23,z+b,2.5);
   }
+  wall(4,-188,15.2,15.2,61);
   for(let i=0;i<3;i++){
     const r=7.6-i*1.7,y=7.6+i*15;
     column(4,y,-188,r,15.2,cream);
@@ -222,13 +246,52 @@ function centralMoscow({group,obstacle,shape,block,column,beam,night,snow}){
       block(dx,h+(h===5?3.6:2),b+.77,2.74,.35,.47,pale);
     }
   }
+  // Three recessed pairs of bronze theatre doors with illuminated fanlights.
+  for(let j=-2;j<=2;j++){
+    const u=x+j*4.08;
+    block(u,3.15,b+.84,3.27,4.03,.49,0x715741);
+    for(const a of [-1,1]){
+      const v=u+.731*a;
+      block(v,3.19,b+1.12,1.37,3.72,.126,0x332c28);
+      block(v,3.51,b+1.2,1.12,2.54,.075,night?0xb87e43:0x45535b,night);
+      block(v,1.83,b+1.18,1.12,.62,.11,0x8c704a);
+      block(v-.39*a,2.81,b+1.29,.083,.82,.093,brass);
+      block(u+1.68*a,3.26,b+1.12,.33,4.41,.63,pale);
+      for(const y of [2.26,3.87,4.76])block(v,y,b+1.26,1.3,.069,.061,brass);
+    }
+    block(u,5.51,b+1.06,3.97,.25,.89,cream);
+    for(let i=-2;i<=2;i++)block(u+i*.51,6.39,b+.73,.12,1.51,.22,brass);
+  }
+  for(const a of [-1,1]){
+    for(let j=0;j<7;j++){
+      const v=b-2.1-4.02*j;
+      const face=(offset,y,w,h,d,c,lit)=>block(x+a*(28.52+offset),y,v,w,h,d,c,lit);
+      face(.04,11.62,.31,22.4,3.46,stone);
+      for(const y of [4,12.5,19]){
+        face(.27,y,.24,4.6,2.24,cream);
+        face(.38,y,.17,4.12,1.86,night?0xebbd83:0x46484a,night);
+        face(.48,y,.16,4.22,.12,0x563d2e);
+        face(.48,y+.52,.16,.13,1.94,0x563d2e);
+        face(.33,y+2.37,.79,.34,2.72,pale);
+      }
+    }
+    block(x+a*28.62,.55,b-14.11,.96,1.15,29.3,0xa18e7e);
+  }
   for(let i=0;i<5;i++)block(x,i*.23+.13,b+5,42-i*.74,.28,13-i*.62,0xb9ac98);
   for(let j=0;j<8;j++){
     const dx=x+(j-3.5)*5.13;
     column(dx,9.6,b+8.9,.84,17.3,pale);
+    // Fillets around the eight shafts catch grazing sunlight.
+    for(let i=0;i<(economy?8:16);i++){
+      const t=i*Math.PI/(economy?4:8);
+      block(dx+Math.sin(t)*.826,9.3,b+8.9+.826*Math.cos(t),.086,15.46,.092,cream,false,t);
+    }
+    for(const y of [1.73,1.92,16.76,17.44])column(dx,y,b+8.9,.985,.124,cream);
+    for(const j of [-1,1])block(dx+j*.97,17.53,b+9.624,.52,.52,.48,pale);
     for(const h of [1.32,17.12,17.79])column(dx,h,b+8.9,1.18,.54,cream);
     block(dx,18.15,b+8.9,2.59,.48,2.59,pale);
   }
+  for(let i=-24;i<=24;i++)block(x+i*.79,20.52,b+10.72,.39,.42,.49,pale);
   block(x,19.5,b+5.25,39,2.46,10.75,stone);
   for(const h of [18.68,20.85])block(x,h,b+5.25,40,.38,11.2,pale);
   function pediment(z,y,w,h){
@@ -266,8 +329,10 @@ export function landmarks(parent,s,width,depth){
   const group=new T.Group();
   parent.add(group);
   const obstacles=parent.userData.obstacles??=[];
-  const obstacle=(x,z,w,d,h)=>obstacles.push({x,z,w,d,h});
+  const obstacle=(x,z,w,d,h,mapped=false)=>obstacles.push({x,z,w,d,h,mapped});
+  const walkWalls=parent.userData.walkWalls??=[];
   const api=workshop(group,s,obstacle);
+  api.wall=(x,z,w,d,h,angle=0)=>walkWalls.push({x,z,w,d,h,angle});
   let onFrame;
   if(s.district===1)centralMoscow(api);
   if(s.district===2)onFrame=businessDistrict(api);
@@ -459,10 +524,24 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
       }
     }
     block(x,4.46,-61.38,18.9,.26,1.34,0x475465);
+    // A bronze threshold, steel outriggers, and paired lobby doors.
+    for(const a of [-1,1]){
+      const u=x+1.23*a;
+      block(u,1.84,-61.45,2.37,3.61,.14,0x18272c);
+      block(u,1.89,-61.34,2.24,3.18,.114,0x425e72);
+      block(u,1.98,-61.27,.079,3.28,.116,0x9ca9b0);
+      block(u,2.74,-61.21,2.32,.074,.11,0x9ca9b0);
+      block(u,.24,-61.21,2.25,.25,.1,0x919392);
+      for(const hand of [-1,1])block(u+hand*.14,1.26,-61.12,.048,.87,.084,0xd4bb94);
+      beam([x+a*2.93,4.4,-59.68],[x+a*2.93,5.7,-61.58],.048,0xa3a5a9);
+    }
+    block(x,4.26,-60.72,7.16,.22,2.84,snow||0x72828c);
+    block(x,4.14,-59.32,7.16,.062,.1,0xeaefff,night);
+    block(x,.16,-61.12,6,.22,1.84,0x7d7772);
   }
   // Elevated roadway on pairs of concrete supports.
   const road=-53;
-  obstacle(0,road,540,13,8);
+  obstacle(0,road,540,13,8,true);
   obstacle(0,-68,209,12,10);
   block(0,6.1,road,540,1.1,13,0x858784);
   block(0,6.68,road,540,.12,12.41,0x42474a);
@@ -527,7 +606,7 @@ function businessDistrict({group,obstacle,block,column,beam,night,snow,economy})
   };
 }
 
-function outskirts({group,obstacle,block,column,beam,night,snow,economy}){
+function outskirts({group,obstacle,wall,block,column,beam,night,snow,economy}){
   let seed=38172;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   function stack(x,z,h){
@@ -547,6 +626,12 @@ function outskirts({group,obstacle,block,column,beam,night,snow,economy}){
     block(x,h-1,z+d/2,w,1.22,.16,0x8e4632);
     for(let i=-w/2+3;i<w/2;i+=6){
       block(x+i,2.4,z+d/2+.088,4.35,4.8,.22,0x575958);
+      for(let j=0;j<(economy?5:10);j++)block(x+i,.23+j*(economy?.9:.46),z+d/2+.206,4.27,.042,.053,0x36393b);
+      for(const a of [-1,1]){
+        block(x+i+a*2.32,2.44,z+d/2+.18,.15,4.91,.37,0x6a6b69);
+        block(x+i+a*2.46,.49,z+d/2+.61,.175,.99,.185,0xcd9337);
+        block(x+i+a*2.46,.79,z+d/2+.61,.185,.16,.2,0x212327);
+      }
       block(x+i,3.8,z+d/2+.24,3.8,.65,.14,night?0xffbc68:0x99a6a4,night);
       block(x+i,5.13,z+d/2+.52,4.88,.27,1.21,snow||0x303f40);
       block(x+i,h+.87,z,3.4,1.27,3,0x796f63);
@@ -636,6 +721,7 @@ function outskirts({group,obstacle,block,column,beam,night,snow,economy}){
   for(let i=0;i<count;i++){
     const x=random()*213-106.5,z=-47-random()*17;
     const h=7+random()*15,angle=Math.PI*random();
+    wall(x,z,.29,.29,h);
     object.position.set(x,h*.5-.05,z);
     object.scale.set(h*(.5+random()*.2),h,1);
     for(let j=0;j<2;j++){

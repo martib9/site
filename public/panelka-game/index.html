@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#191c20">
   <base href="/panelka-game/">
-  <title>Панелька — 3D-конструктор домов Москвы</title>
-  <meta name="description" content="Постройте свой московский дом в 3D. Выберите панельку, сталинку или современную башню, настройте фасад, двор, время суток, погоду и свет в окнах.">
-  <meta property="og:title" content="Панелька — 3D-конструктор домов Москвы">
-  <meta property="og:description" content="От доходного дома до стеклянной башни. Соберите свой дом и посмотрите, как он меняется в разное время года.">
+  <title>Панелька — 3D-конструктор домов и прогулки по Москве</title>
+  <meta name="description" content="Постройте свой московский дом в 3D. Настройте фасад, двор, время суток и погоду. Пройдитесь пешком по четырём районам Москвы.">
+  <meta property="og:title" content="Панелька — 3D-конструктор домов и прогулки по Москве">
+  <meta property="og:description" content="Соберите свой дом и отправляйтесь на прогулку по Москве в любое время года.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="ui.js"></script>
@@ -23,8 +23,11 @@
   </aside>
   <div id="intro">
     <h1><img src="favicon.svg" alt="">Панелька</h1>
-    <p>Выберите дом и район. Настройте фасад, двор и погоду.</p>
-    <button id="start" class="primary">Начать <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+    <p>Постройте свой дом или прогуляйтесь по Москве.</p>
+    <div class="intro-actions">
+      <button id="start" class="primary">Строить <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+      <button id="walkIntro" class="primary" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="m6 22 4-5 2-8-4 1-3 4m15-1-4-1-3-4-2 7 5 3 2 4"/></svg>Гулять</button>
+    </div>
   </div>
   <div id="setup" hidden>
     <nav aria-label="Выбор дома и района">
@@ -71,6 +74,7 @@
     <button id="cameraHelp" aria-label="Управление камерой" title="Управление камерой" aria-expanded="false" aria-controls="cameraHints">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3h.01"/></svg>
     </button>
+    <button id="walk" aria-haspopup="dialog" title="Прогулка" aria-label="Прогулка"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="m6 22 4-5 2-8-4 1-3 4m15-1-4-1-3-4-2 7 5 3 2 4"/></svg><span>Гулять</span></button>
     <div id="cameraHints" class="glass" hidden>
       <span class="mouse">Вращайте вид левой кнопкой мыши, сдвигайте правой. Колесо меняет масштаб. Дважды щёлкните по детали, чтобы рассмотреть её. Когда выбран двор, стрелки вращают вид, а Shift со стрелками сдвигает его.</span>
       <span class="touch">Вращайте вид одним пальцем, сдвигайте двумя. Разведите пальцы, чтобы приблизить дом.</span>
@@ -174,6 +178,70 @@
       <button id="compare" aria-pressed="false" disabled>Сравнить A/B</button>
     </footer>
   </main>
+  <dialog id="walkSetup" aria-labelledby="walkTitle">
+    <div class="walk-heading">
+      <h2 id="walkTitle">Прогулка</h2>
+      <button id="cancelWalk" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14m0-14L5 19"/></svg></button>
+    </div>
+    <label class="walk-area">Район
+      <select id="walkDistrict">
+        <option value="0">Спальник</option>
+        <option value="1">ЦАО</option>
+        <option value="2">Мажор</option>
+        <option value="3">заМКАДышь</option>
+      </select>
+    </label>
+    <p id="residentLabel">Выберите жителя</p>
+    <div class="residents" role="group" aria-labelledby="residentLabel">
+      <button data-resident="0" aria-pressed="true">
+        <span class="portrait"></span><span>Мужчина</span>
+      </button>
+      <button data-resident="1" aria-pressed="false">
+        <span class="portrait"></span><span>Женщина</span>
+      </button>
+    </div>
+    <button id="beginWalk" class="primary">На улицу <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+  </dialog>
+  <div id="walkHud" hidden>
+    <div class="walk-top glass">
+      <button id="leaveWalk" title="Выйти из прогулки (Esc)" aria-label="Выйти из прогулки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Назад</button>
+      <button id="walkWeatherButton" aria-controls="walkWeather" aria-expanded="false" aria-label="Время и погода" title="Время и погода">
+        <span class="walk-place"><b id="walkLocation"></b><span id="walkTime"></span></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </div>
+    <div id="walkWeather" class="glass" hidden>
+      <div class="line"><strong>Время и погода</strong><button id="closeWalkWeather" aria-label="Закрыть настройки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+      <div class="line">
+        <button id="walkPlay" aria-pressed="false">Пуск</button>
+        <input type="range" id="walkMinutes" aria-label="Время" min="0" max="1439" value="900">
+      </div>
+      <div class="line">
+        <select id="walkSeason" aria-label="Время года"></select>
+        <label><span id="walkWeatherLabel">Дождь</span><input id="walkRain" type="checkbox"></label>
+      </div>
+      <label class="line">Смена сезонов<input type="checkbox" id="walkAuto"></label>
+      <small>Только для этой прогулки</small>
+    </div>
+    <button id="walkHome" title="Вернуться к дому" aria-label="Вернуться к дому">
+      <canvas id="walkMap" width="264" height="264" aria-hidden="true"></canvas>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-8 9 8v11h-7v-7h-4v7H3z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg><b id="walkMetres">0 м</b></span>
+    </button>
+    <div id="walkStick" role="group" aria-label="Джойстик движения"><div></div></div>
+    <button id="walkRun" class="glass" aria-pressed="false" aria-label="Бег" title="Бег (Shift)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="4" r="2"/><path d="m6 10 4-3 5 2-5 6 6 2 1 5M3 18h4l4-4m4-5 2 4 5-2"/></svg>Бег
+    </button>
+    <button id="walkHelp" class="glass" aria-label="Подсказки для прогулки" aria-controls="walkHints" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8a4 4 0 1 1 6 3.46c-1.6.94-2 1.53-2 3.54m0 4h.01"/></svg>
+    </button>
+    <div id="walkHints" class="glass" hidden>
+      <span class="tip">Слева — движение<br>Справа — обзор</span>
+      <span class="mouse">WASD или стрелки — идти. Shift — бежать. Вращайте камеру мышью или клавишами Q и E. Колесо меняет масштаб.</span>
+      <span class="touch">Идите с помощью джойстика. Проведите по экрану, чтобы осмотреться. Двумя пальцами меняйте масштаб.</span>
+      <span id="walkHintMap">Нажмите на карту, чтобы вернуться к дому.</span>
+    </div>
+  </div>
   <div id="status" role="status" class="glass"></div>
 </body>
 </html>

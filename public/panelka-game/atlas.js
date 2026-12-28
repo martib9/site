@@ -60,17 +60,16 @@ function draw(){
     line([i,-610,i,610],0,.66/scale,'#2c3b44');
     line([-610,i,610,i],0,.66/scale,'#2c3b44');
   }
-  for(const a of rivers){
-    if(game&&district===2&&Math.abs(a[0])<210&&Math.abs(a.at(-2))<210)continue;
-    line(a,0,district===3?39:28,'#387ca2');
-  }
-  if(game&&district===2)line([-220,-110,-177,-69,-149,-39,-130,-35,130,-35,162,-56,202,-90],0,15,'#387ca2');
-  for(const a of buildings){
-    if(game&&a[0]<0)continue;
+  if(game)for(const a of data.water)line(a,1,a[0],'#387ca2');
+  else for(const a of rivers)line(a,0,district===3?39:28,'#387ca2');
+  const originals=new Map(data.source.map(([id,...ring])=>[id,[0,...ring]]));
+  for(const [id,lot] of buildings.entries()){
+    if(game&&lot[0]<0)continue;
+    const a=!game&&originals.has(id)?originals.get(id):lot;
     c.beginPath();c.moveTo(a[1],a[2]);
     for(let i=3;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);
     c.closePath();
-    c.fillStyle=Math.abs(a[0])>10?'#8196a1':'#586f7c';c.fill();
+    c.fillStyle=Math.abs(lot[0])>10?'#8196a1':'#586f7c';c.fill();
     c.lineWidth=.5/scale;c.strokeStyle='#a1b3bb';c.stroke();
   }
   const roads=game?ground:streets,offset=game?1:2;
@@ -83,12 +82,14 @@ function draw(){
       marks.push([name,u,v]);
     }
   }else{
-    for(const [u,v] of turns){c.fillStyle='#a3afb4';c.beginPath();c.arc(u,v,2.7,0,Math.PI*2);c.fill()}
-    const top=[-52,-144,-147,-155][district];
-    c.fillStyle='#ff804021';c.fillRect(-146,top,292,69-top);
-    c.strokeStyle=orange;c.lineWidth=1.4/scale;c.setLineDash([6/scale,4/scale]);c.strokeRect(-146,top,292,69-top);c.setLineDash([]);
-    line([-146,15,146,15],0,8,'#ebe5d7');
-    if(district===2)line([-146,-53,146,-53],0,12,'#ebe5d7');
+    for(const [u,v] of turns){c.fillStyle='#a3afb4';c.beginPath();c.arc(u,v,4.04,0,Math.PI*2);c.fill()}
+    const {site}=data;
+    c.beginPath();c.moveTo(site[0],site[1]);
+    for(let i=2;i<site.length;i+=2)c.lineTo(site[i],site[i+1]);
+    c.closePath();c.fillStyle='#ff804021';c.fill();
+    c.strokeStyle=orange;c.lineWidth=1.4/scale;c.setLineDash([6/scale,4/scale]);c.stroke();c.setLineDash([]);
+    for(const a of data.bridges)line(a,1,a[0]+1,'#ffba72');
+    if(district===2)line([-350,-53,350,-53],0,12,'#ebe5d7');
     if(district===3)line([-11,53,100,53],0,3,'#ccc0ad');
     c.fillStyle='#ae9b87';
     c.fillRect(-100,district===2?-27:-36,39,16);c.fillRect(62,district===2?-27:-37,30,16);
